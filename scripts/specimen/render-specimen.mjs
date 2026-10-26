@@ -75,6 +75,15 @@ const contrast = (fg, bg, mode) => {
   const [l1, l2] = [lum(f), lum(b)].sort((x, y) => y - x);
   return (l1 + 0.05) / (l2 + 0.05);
 };
+// text on a material, worst case: what shows through is pure white or pure black (times brightness), with the tint over it.
+// Blur and saturate keep grey grey, so these two bound every backdrop
+const glassContrast = (fg, p, mode, white) => {
+  const g = Math.min(1, white * (val(`${p}.brightness`, mode) ?? 1));
+  const b = over(val(`${p}.tint`, mode), [g, g, g]), f = over(fg, b);
+  const [l1, l2] = [lum(f), lum(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+};
+const glassWorst = (role, p) => Math.min(...MODES.flatMap(m => [0, 1].map(w => glassContrast(val(rolePath(role), m), p, m, w))));
 
 // ---- adapters: semantic variable -> Tailwind / shadcn utility name ----
 const adapter = f => exists(tok(f)) ? read(tok(f)) : '';
@@ -122,6 +131,21 @@ const RADIUS = {
   card: cfg.components?.radius?.card ?? `semantic.radius.${nearest(radii, 16).k}`,
   sheet: cfg.components?.radius?.sheet ?? `semantic.radius.${radii.at(-1).k}`,
 };
+// continuous corners (semantic.radius cornerStyle squircle): tokens keep the visual radius r. superellipse(2) meets a circular
+// arc of radius r at 45° when its own radius is about 1.8 r, so supporting browsers draw 1.8 r with corner-shape; the others get
+// neither half and draw a plain arc of radius r, the same size
+const CORNER = get(R[BASE], 'semantic.radius')?.$extensions?.['com.design-extract']?.cornerStyle;
+const SQUIRCLE = CORNER === 'squircle' || CORNER === 'continuous';
+const SQ_SCALE = 1.8;
+// floating components that may take a material (components.material), with their names on the page
+const MAT_PARTS = { appbar: '顶栏', tabbar: '标签栏', sheet: '底部弹层', menu: '菜单', toast: '提示条' };
+const MATERIAL = cfg.components?.material ?? {};
+for (const [k, p] of Object.entries(MATERIAL)) {
+  if (!MAT_PARTS[k]) die(`components.material.${k}: not a renderer component; use ${Object.keys(MAT_PARTS).join(', ')}`);
+  if (!has(`${p}.tint`)) die(`components.material.${k}: tokens.css has no ${kebab(`${p}.tint`)}`);
+}
+if (Object.keys(MATERIAL).length && catStatus('material') !== 'present') die('components.material needs meta.categories.material present');
+const glassFilter = p => ['blur', 'saturate', 'brightness'].filter(f => has(`${p}.${f}`)).map(f => `${f}(${V(`${p}.${f}`)})`).join(' ') || 'none';
 const BADGE = cfg.components?.badge ?? { fill: rolePath('selection'), text: rolePath('text.primary') };
 const SCRIM = ['semantic.color.scrim', 'semantic.color.surface.scrim'].find(has) ?? null;
 // without a scrim token the dark stand-in has to darken too: the dark primary text is light
@@ -135,6 +159,48 @@ const aliasCss = [
   '}',
   ...(!SCRIM && OTHER ? [`[data-theme="${OTHER}"] {`, `  --sp-scrim: ${scrimFor(OTHER)};`, '}'] : []),
 ].join('\n');
+// the @supports block is written "[data-theme], :root" so the C1 scan, which skips the alias blocks above, still reads it
+const squircleCss = SQUIRCLE ? [
+  `/* 连续圆角（semantic.radius cornerStyle ${CORNER}）：支持 corner-shape 时按 ${SQ_SCALE} 倍半径画超椭圆，其余浏览器画原半径的圆弧；胶囊、圆形与内圆角下限保持圆弧 */`,
+  '.tile.sq { border-radius: var(--sp-r); }',
+  '@supports (corner-shape: squircle) {',
+  '  [data-theme], :root {',
+  `    --sp-corner: squircle; --sp-corner-scale: ${SQ_SCALE};`,
+  ...['control', 'card', 'sheet'].map(k => `    --sp-radius-${k}: calc(${V(RADIUS[k])} * ${SQ_SCALE});`),
+  '  }',
+  '  .btn:not(.btn-icon), .field, textarea.area, .seg, .seg button, .list, .glist, .notice, .toast, .menu, .menu .row, .sheet, .skel, .item-card, .phone, .material-sample, .tile.sq { corner-shape: var(--sp-corner); }',
+  '  :where(.state-layer, .list, .phone)::after { corner-shape: inherit; }',
+  '  .tile.sq { border-radius: calc(var(--sp-r) * var(--sp-corner-scale)); }',
+  '  .seg button { border-radius: calc(var(--sp-radius-control) - var(--sp-1) / 2 * var(--sp-corner-scale)); }',
+  '  .menu .row { border-radius: calc(var(--sp-radius-control) - var(--sp-1) * var(--sp-corner-scale)); }',
+  '  .phone { border-radius: calc(var(--sp-radius-sheet) + var(--sp-2) * var(--sp-corner-scale)); }',
+  '}',
+].join('\n') : '';
+const MAT_SEL = { appbar: '.glass-demo .appbar', tabbar: '.tabbar', sheet: '.sheet', menu: '.menu', toast: '.toast' };
+const MAT_KEYS = Object.keys(MATERIAL), FLOATING = MAT_KEYS.filter(k => ['sheet', 'menu', 'toast'].includes(k));
+const glassRule = k => { const p = MATERIAL[k], f = glassFilter(p); return `  ${MAT_SEL[k]} { background: ${V(`${p}.tint`)}; -webkit-backdrop-filter: ${f}; backdrop-filter: ${f};${FLOATING.includes(k) && has(`${p}.edge`) ? ` box-shadow: inset 0 0 0 var(--semantic-layout-hairline) ${V(`${p}.edge`)}, var(--semantic-elevation-overlay);` : ''} }`; };
+// a glass tab bar can sit over anything: the other items take the secondary text only if it holds 4.5:1 in the worst case
+const TAB_TEXT = MATERIAL.tabbar && glassWorst('text.secondary', MATERIAL.tabbar) >= 4.5 ? 'text.secondary' : 'text.primary';
+// same for the toast's text action, which is accent on an opaque toast
+const TOAST_ACTION = MATERIAL.toast && glassWorst('accent', MATERIAL.toast) < 4.5 ? 'text.primary' : null;
+// a glass menu's danger item keeps the error colour on its icon (3:1 for graphics) and moves its label to the primary text
+const MENU_DANGER = MATERIAL.menu && rolePath('feedback.error') && glassWorst('feedback.error', MATERIAL.menu) < 4.5 ? glassWorst('feedback.error', MATERIAL.menu) : 0;
+const glassCss = MAT_KEYS.length ? [
+  '/* 浮层材质（specimen.json components.material）：支持 backdrop-filter 时用材质；降低透明度、高对比时回到浮层实底 */',
+  '@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {',
+  ...MAT_KEYS.map(glassRule),
+  '}',
+  '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {',
+  `  ${MAT_KEYS.map(k => MAT_SEL[k]).join(', ')} { background: var(--semantic-color-surface-overlay); -webkit-backdrop-filter: none; backdrop-filter: none; }`,
+  ...(FLOATING.length ? [`  ${FLOATING.map(k => MAT_SEL[k]).join(', ')} { box-shadow: inset 0 0 0 var(--semantic-layout-hairline) var(--semantic-color-border-strong), var(--semantic-elevation-overlay); }`] : []),
+  '}',
+  ...(MATERIAL.tabbar ? [
+    `.tabbar a { color: ${RV(TAB_TEXT)}; }`,
+    `.tabbar a[aria-current="page"] { color: ${RV('text.primary')}; font-weight: var(--semantic-typography-body-strong-font-weight); }`,
+    `.tabbar a[aria-current="page"]::before { content: ""; position: absolute; inset: var(--sp-1) var(--sp-2); z-index: -1; border-radius: var(--semantic-radius-pill); background: ${RV('selection')}; }`,
+  ] : []),
+  ...(TOAST_ACTION ? [`.toast .btn-text { color: ${RV(TOAST_ACTION)}; }`] : []),
+].join('\n') : '';
 
 // ---- typography ----
 const TYPE_NAME = { heading1: '一级标题', heading2: '二级标题', heading3: '三级标题', body: '正文', bodyStrong: '正文强调', label: '标签', caption: '注释', overline: '眉题', code: '代码' };
@@ -177,6 +243,9 @@ const use = (p, fallback = '') => cfg.uses?.[p] != null ? T(cfg.uses[p]) : desc(
 const GROUPS = { brand: '01 — 品牌基础', base: '02 — 基础', comp: '03 — 组件', page: '04 — 页面模式', apps: '05 — 物料', dev: '06 — 开发参考' };
 const section = (id, g, body, tag) => `  <section id="${id}">\n    <p class="eyebrow">${GROUPS[g]}${tag ? ` · ${tag}` : ''}</p>\n${body}\n  </section>`;
 const SERIES = catStatus('dataViz') === 'present' ? kids('semantic.color.dataViz.series').length : 0;
+const series = n => SERIES >= n ? V(`semantic.color.dataViz.series.${n}`) : RV('accent');
+// colour blocks and large type behind a glass sample, so the blur and tint have something to work on
+const behind = () => `<div class="behind" aria-hidden="true"><div style="background:${series(1)}"></div><span class="bd-text" lang="en">Aa Bb Cc 永</span><div style="background:${series(3)}"></div></div>`;
 const FILL = SERIES > 0 && kids('semantic.color.dataViz.seriesFill').length > 0;
 const brand = cfg.brand ?? 'Brand';
 const logo = cfg.logo ?? {};
@@ -267,8 +336,12 @@ function shapeSection() {
   const spaceRows = spaces.map(x => `<div class="space-row"><span>${fmt(x.v)}</span><div><div class="bar-s" style="width:${V(`primitive.dimension.space.${x.k}`)}"></div></div><code>space-${x.k}</code></div>`).join('\n');
   const semName = { withinGroup: '组内', betweenGroups: '组间', section: '区块' };
   const rlist = kids('semantic.radius').map(k => ({ k, v: val(`semantic.radius.${k}`) })).filter(x => typeof x.v === 'number').sort((a, b) => a.v - b.v);
-  const tiles = rlist.map(x => `<div><div class="tile" style="border-radius:${V(`semantic.radius.${x.k}`)}"></div><div class="cap" style="padding:12px 0 0;text-align:center"><div class="name" style="justify-content:center">${x.k}</div><div class="val" style="text-align:center">${fmt(x.v)}</div>${use(`semantic.radius.${x.k}`, x.k === 'innerMin' ? '内圆角下限' : x.k === 'pill' ? '胶囊' : '') ? `<div class="use" style="margin-top:2px">${use(`semantic.radius.${x.k}`, x.k === 'innerMin' ? '内圆角下限' : x.k === 'pill' ? '胶囊' : '')}</div>` : ''}</div></div>`).join('\n');
+  const sq = x => SQUIRCLE && x.k !== 'innerMin' && x.v > 0 && x.v < 9999;
+  const tile = (on, p, size = '') => `<div class="tile${on ? ' sq' : ''}" style="${size}${on ? '--sp-r' : 'border-radius'}:${V(p)}"></div>`;
+  const tiles = rlist.map(x => `<div style="max-width:160px">${tile(sq(x), `semantic.radius.${x.k}`)}<div class="cap" style="padding:12px 0 0;text-align:center"><div class="name" style="justify-content:center">${x.k}</div><div class="val" style="text-align:center">${fmt(x.v)}</div>${use(`semantic.radius.${x.k}`, x.k === 'innerMin' ? '内圆角下限' : x.k === 'pill' ? '胶囊' : '') ? `<div class="use" style="margin-top:2px">${use(`semantic.radius.${x.k}`, x.k === 'innerMin' ? '内圆角下限' : x.k === 'pill' ? '胶囊' : '')}</div>` : ''}</div></div>`).join('\n');
   const inner = has('semantic.radius.innerMin') ? `内圆角 = max(外圆角 − 内边距, ${fmt(val('semantic.radius.innerMin'))})` : '';
+  const r = fmt(val(RADIUS.sheet));
+  const pair = SQUIRCLE ? `<div class="stage" style="gap:48px;flex-wrap:wrap">${[[true, '连续圆角', `corner-shape: squircle，半径 ${r} × ${SQ_SCALE}`], [false, '圆弧回退', `不支持 corner-shape 的浏览器，半径 ${r}`]].map(([on, n, u]) => `<div>${tile(on, RADIUS.sheet, 'width:160px;height:160px;')}${cap({ name: n, use: u, style: 'padding:12px 0 0;text-align:center' })}</div>`).join('')}</div>` : '';
   const elev = kids('semantic.elevation').filter(k => val(`semantic.elevation.${k}`) !== undefined);
   const lifts = elev.map(k => `<div><div class="lift" style="box-shadow:${V(`semantic.elevation.${k}`)}${k === 'overlay' && rolePath('surface.overlay') ? `;background:${RV('surface.overlay')}` : ''}"></div><div class="cap" style="padding:14px 0 0;text-align:center"><div class="name" style="justify-content:center">${k}</div><div class="val" data-var="${kebab(`semantic.elevation.${k}`)}" style="font-size:11px"></div>${use(`semantic.elevation.${k}`) ? `<div class="use" style="margin-top:2px">${use(`semantic.elevation.${k}`)}</div>` : ''}</div></div>`).join('\n');
   const naElev = ['sunken', 'default', 'raised', 'overlay'].map(k => [k, ROLES[`elevation.${k}`]]).filter(([, r]) => r && typeof r === 'object').map(([k, r]) => `${k}：${esc(r.reason ?? r.status)}`);
@@ -280,10 +353,10 @@ function shapeSection() {
   ].filter(Boolean);
   return [
     `    <h2>间距、圆角与层级</h2>`,
-    `    <p class="sub">${note('shape', `间距 ${spaces.length} 档（${fmt(spaces[0].v)}–${fmt(spaces.at(-1).v)}）${sem.length ? `，语义档${sem.map(k => `${semName[k]} ${fmt(val(`semantic.space.${k}`))}`).join('、')}` : ''}。圆角 ${rlist.length} 档。层级是表面色与阴影成对：暗色模式里层级越高表面越亮。`)}</p>`,
+    `    <p class="sub">${note('shape', `间距 ${spaces.length} 档（${fmt(spaces[0].v)}–${fmt(spaces.at(-1).v)}）${sem.length ? `，语义档${sem.map(k => `${semName[k]} ${fmt(val(`semantic.space.${k}`))}`).join('、')}` : ''}。圆角 ${rlist.length} 档${SQUIRCLE ? '，连续圆角：支持 corner-shape 的浏览器画超椭圆' : ''}。层级是表面色与阴影成对：暗色模式里层级越高表面越亮。`)}</p>`,
     `<div class="grid g3">`,
     `<div class="card" style="grid-row:span 2">${head('间距', 'primitive.dimension.space')}<div style="padding:14px 0">${spaceRows}</div>${sem.length ? cap({ name: '语义档', use: sem.map(k => `${semName[k]} ${fmt(val(`semantic.space.${k}`))}`).join(' · '), dev: sem.map(k => kebab(`semantic.space.${k}`)).join(' / '), style: 'border-top:1px solid var(--semantic-color-border-subtle)' }) : ''}</div>`,
-    `<div class="card span2">${head('圆角', inner)}<div class="stage" style="justify-content:space-around;flex-wrap:wrap">${tiles}</div></div>`,
+    `<div class="card span2">${head('圆角', inner)}<div class="stage" style="justify-content:space-around;flex-wrap:wrap">${tiles}</div>${pair}</div>`,
     `<div class="card span2">${head('层级', 'semantic.elevation')}<div class="stage" style="justify-content:space-around;min-height:200px;flex-wrap:wrap">${lifts || `${MISS}没有 semantic.elevation`}</div>${naElev.length ? cap({ name: '不投影的层', use: naElev.join('；') }) : ''}</div>`,
     `</div>`,
     other.length ? group('其他') + `<div class="card hscroll"><table class="ttable prose" style="min-width:640px"><tr><th>类别</th><th>取值</th><th>说明</th></tr>${other.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div>` : '',
@@ -295,15 +368,20 @@ function materialSection() {
   const st = catStatus('material');
   if (st !== 'present') return `    <h2>材质</h2>\n    <p class="sub">${st === 'notApplicable' ? NA : MISS}${esc(CATS.material?.reason ?? (st === 'notApplicable' ? '界面表面全部不透明' : 'tokens 没有声明材质类别'))}${note('material', '')}</p>`;
   const mats = kids('semantic.material').filter(k => has(`semantic.material.${k}.tint`));
+  const leafs = p => ['tint', 'blur', 'saturate', 'brightness', 'edge'].filter(f => has(`${p}.${f}`));
   const cards = mats.map(k => {
-    const p = `semantic.material.${k}`, blur = has(`${p}.blur`) ? `blur(${V(`${p}.blur`)})` : '', sat = has(`${p}.saturate`) ? ` saturate(${V(`${p}.saturate`)})` : '';
-    const style = `background:${V(`${p}.tint`)};-webkit-backdrop-filter:${blur}${sat};backdrop-filter:${blur}${sat}`;
+    const p = `semantic.material.${k}`, f = glassFilter(p);
+    const edge = has(`${p}.edge`) ? `;box-shadow:inset 0 0 0 var(--semantic-layout-hairline) ${V(`${p}.edge`)}, var(--semantic-elevation-overlay)` : '';
+    const style = `background:${V(`${p}.tint`)};-webkit-backdrop-filter:${f};backdrop-filter:${f}${edge}`;
     const sample = `<div class="material-sample" style="${style}">${icon('search', 'ic')}${k} 材质上的文字</div>`;
-    const series = n => SERIES >= n ? V(`semantic.color.dataViz.series.${n}`) : RV('accent');
-    return `<div class="card q">${head(k, `tint · ${has(`${p}.blur`) ? 'blur' : ''}${sat ? ' · saturate' : ''}`)}<div class="backdrops"><div class="bd-white"><span class="bd-text" lang="en" aria-hidden="true">Aa Bb Cc 永</span>${sample}</div><div class="bd-black"><span class="bd-text" lang="en" aria-hidden="true">Aa Bb Cc 永</span>${sample}</div><div style="background:${series(1)}"><span style="position:absolute;inset:0 50% 0 0;background:${series(2)}"></span><span style="position:absolute;inset:50% 0 0 0;background:${series(3)}"></span>${sample}</div></div>${cap({ name: `${k} · 压在白、黑与彩色内容上`, use: use(p, ''), dev: [`${p}.tint`, `${p}.blur`, `${p}.saturate`].filter(has).map(kebab).join(' · ') })}</div>`;
+    const usedBy = MAT_KEYS.filter(c => MATERIAL[c] === p).map(c => MAT_PARTS[c]);
+    return `<div class="card q">${head(k, leafs(p).join(' · '))}<div class="backdrops"><div class="bd-white"><span class="bd-text" lang="en" aria-hidden="true">Aa Bb Cc 永</span>${sample}</div><div class="bd-black"><span class="bd-text" lang="en" aria-hidden="true">Aa Bb Cc 永</span>${sample}</div><div style="background:${series(1)}"><span style="position:absolute;inset:0 50% 0 0;background:${series(2)}"></span><span style="position:absolute;inset:50% 0 0 0;background:${series(3)}"></span>${sample}</div></div>${cap({ name: `${k} · 压在白、黑与彩色内容上`, use: [use(p, ''), usedBy.length ? `用于${usedBy.join('、')}` : ''].filter(Boolean).join('；'), dev: leafs(p).map(f => kebab(`${p}.${f}`)).join(' · ') })}</div>`;
   });
+  // worst case for text on glass: a flat white or black backdrop, times brightness, under the tint
+  const fgs = ['text.primary', 'text.secondary', 'text.tertiary', 'accent', 'feedback.success', 'feedback.warning', 'feedback.error'].filter(rolePath);
+  const worst = mats.map(k => { const p = `semantic.material.${k}`; return `<div class="card hscroll">${head(`文字在 ${k} 上的最坏对比度`, '底图取纯白与纯黑，乘 brightness 后叠 tint；正文 ≥ 4.5')}<table class="ttable ctable" style="min-width:${260 + 160 * MODES.length}px"><tr><th>前景</th>${MODES.map(m => `<th colspan="2">${MODE_NAME[m]}</th>`).join('')}</tr><tr><th></th>${MODES.map(() => '<th>白底</th><th>黑底</th>').join('')}</tr>${fgs.map(r => `<tr><td>${ROLE_NAME[r]}</td>${MODES.map(m => [1, 0].map(w => { const c = glassContrast(val(rolePath(r), m), p, m, w); return `<td class="${c < 4.5 ? 'bad' : ''}">${c.toFixed(2)}</td>`; }).join('')).join('')}</tr>`).join('')}</table></div>`; });
   const fallback = `<div class="card q">${head('回退', '降低透明度与高对比')}<div class="stage" style="gap:16px;flex-wrap:wrap"><div class="material-sample solid">${icon('search', 'ic')}实底表面</div></div>${cap({ name: '降低透明度、高对比、不支持 backdrop-filter', use: 'prefers-reduced-transparency 与 prefers-contrast: more 下改用浮层实底表面；浏览器不支持 backdrop-filter 时同样用实底' })}</div>`;
-  return [`    <h2>材质</h2>`, `    <p class="sub">${note('material', esc(desc('semantic.material') ?? '半透明表面压在复杂底图上的样子，文字对合成底色的对比度按最坏情况计算。'))}</p>`, `<div class="grid">${cards.join('\n')}\n${fallback}</div>`].join('\n');
+  return [`    <h2>材质</h2>`, `    <p class="sub">${note('material', esc(desc('semantic.material') ?? '半透明表面压在复杂底图上的样子，文字对合成底色的对比度按最坏情况计算。'))}</p>`, `<div class="grid">${cards.join('\n')}\n${fallback}\n${worst.join('\n')}</div>`].join('\n');
 }
 
 // 02 states
@@ -437,11 +515,13 @@ function formsSection() {
 }
 function navsSection() {
   const tab = (role, label, cur) => `<a class="state-layer focus-ring" href="#navs"${cur ? ' aria-current="page"' : ''}>${icon(role)}${label}</a>`;
+  const glass = MATERIAL.tabbar, other = TAB_TEXT === 'text.secondary' ? '次文字' : '主文字';
+  const tabUse = glass ? `${MATERIAL.tabbar.split('.').pop()} 材质压在彩色底图上；当前项选中高亮胶囊 + 主文字加粗，其他项${other}（材质上最坏对比 ${glassWorst(TAB_TEXT, glass).toFixed(2)}）。底部内边距加上安全区` : '当前项强调色 + 字重加一档；其他项弱文字色。底部内边距加上安全区';
   return [
     `    <h2>导航与列表</h2>`,
-    `    <p class="sub">${note('navs', '当前项用强调色与加粗。列表选中用选中高亮色，不走叠加层；分组列表行间发丝线从左侧内缩。')}</p>`,
+    `    <p class="sub">${note('navs', `${glass ? '标签栏当前项用选中高亮胶囊与加粗，标签页当前项用强调色下划线' : '当前项用强调色与加粗'}。列表选中用选中高亮色，不走叠加层；分组列表行间发丝线从左侧内缩。`)}</p>`,
     `<div class="grid g2">`,
-    `<div class="card q">${head('标签栏', '每项最小高 52')}<div class="stage" style="align-items:flex-end;padding:40px 0 0"><nav class="tabbar" style="width:100%" aria-label="主导航">${tab('home', '首页', true)}${tab('search', '发现')}${tab('notification', '消息')}${tab('user', '我的')}</nav></div>${cap({ name: '当前项 · 其他项', use: '当前项强调色 + 字重加一档；其他项弱文字色。底部内边距加上安全区' })}</div>`,
+    `<div class="card q">${head('标签栏', '每项最小高 52')}<div class="stage${glass ? ' has-behind' : ''}" style="align-items:flex-end;padding:40px 0 0">${glass ? behind() : ''}<nav class="tabbar" style="width:100%" aria-label="主导航">${tab('home', '首页', true)}${tab('search', '发现')}${tab('notification', '消息')}${tab('user', '我的')}</nav></div>${cap({ name: '当前项 · 其他项', use: tabUse })}</div>`,
     `<div class="card q">${head('标签页', '下划线指示当前项')}<div class="stage plain" style="padding:40px 24px"><nav class="tabs" aria-label="标签页"><a class="state-layer focus-ring" href="#navs" aria-current="page">概览</a><a class="state-layer focus-ring" href="#navs">成员</a><a class="state-layer focus-ring is-hover" href="#navs">账单</a><a class="state-layer focus-ring" href="#navs">设置</a></nav></div>${cap({ name: '当前 · 悬停 · 默认', use: '第 3 项悬停；当前项文字主色 + 强调色下划线' })}</div>`,
     `<div class="card q">${head('列表', '选中行用选中高亮')}<div class="stage plain" style="padding:24px 16px"><div class="list">
 <button class="state-layer focus-ring" aria-pressed="false">项目一<span class="v">3 项${icon('next', 'ic sm')}</span></button>
@@ -459,9 +539,10 @@ function navsSection() {
   ].join('\n');
 }
 function feedbackSection() {
+  const glass = ['toast', 'menu'].filter(k => MATERIAL[k]);
   return [
     `    <h2>反馈与浮层</h2>`,
-    `    <p class="sub">${note('feedback', '成功、警告、错误一律同时给图标和文字。提示条和菜单用浮层表面加浮层阴影；底部弹层见「页面模式 · 危险操作确认」。')}</p>`,
+    `    <p class="sub">${note('feedback', `成功、警告、错误一律同时给图标和文字。${glass.length ? `${glass.map(k => MAT_PARTS[k]).join('和')}用材质，这里压在彩色底图上，取值见「材质」一节` : '提示条和菜单用浮层表面加浮层阴影'}；底部弹层见「页面模式 · 危险操作确认」。`)}</p>`,
     `<div class="grid g3">`,
     `<div class="card q">${head('提示', '状态色图标 + 正文色文字')}<div class="stage plain" style="flex-direction:column;align-items:stretch;gap:10px;padding:24px 20px">
 <div class="notice success" role="status">${icon('success')}<span>已保存，所有设备都会同步。</span></div>
@@ -472,10 +553,10 @@ function feedbackSection() {
 <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="badge">新</span><span class="badge">3 条未读</span></div>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="tag ok">${icon('success', 'ic sm')}已完成</span><span class="tag warn">${icon('time', 'ic sm')}待处理</span><span class="tag err">${icon('close', 'ic sm')}已取消</span><span class="tag neu">已归档</span></div>
 </div>${cap({ name: '徽标 · 状态标签', use: '状态标签图标 + 文字，不只靠颜色', dev: `徽标底 ${kebab(BADGE.fill)} · 字 ${kebab(BADGE.text)}` })}</div>`,
-    `<div class="card q">${head('提示条与菜单', '浮层表面 · 浮层阴影')}<div class="stage" style="flex-direction:column;align-items:stretch;gap:20px;padding:28px 20px">
+    `<div class="card q">${head('提示条与菜单', glass.length ? `${glass.map(k => MAT_PARTS[k]).join('、')}用材质` : '浮层表面 · 浮层阴影')}<div class="stage${glass.length ? ' has-behind' : ''}" style="flex-direction:column;align-items:stretch;gap:20px;padding:28px 20px">${glass.length ? behind() : ''}
 <div class="toast" role="status">${icon('success')}已移到回收站<button class="btn btn-text state-layer focus-ring">撤销</button></div>
-<div class="menu" style="align-self:flex-end"><div class="row">${icon('settings')}设置</div><div class="row state-layer is-hover">${icon('user')}邀请成员</div><hr><div class="row" style="color:var(--semantic-color-feedback-error)">${icon('close')}删除</div></div>
-</div>${cap({ name: '提示条 · 菜单', use: '菜单第 2 项悬停；危险项放最后，用分隔线隔开' })}</div>`,
+<div class="menu" style="align-self:flex-end"><div class="row">${icon('settings')}设置</div><div class="row state-layer is-hover">${icon('user')}邀请成员</div><hr>${MENU_DANGER ? `<div class="row">${icon('close', 'ic', ' style="color:var(--semantic-color-feedback-error)"')}删除</div>` : `<div class="row" style="color:var(--semantic-color-feedback-error)">${icon('close')}删除</div>`}</div>
+</div>${cap({ name: '提示条 · 菜单', use: `菜单第 2 项悬停；危险项放最后，用分隔线隔开${TOAST_ACTION ? `。强调色在材质上最坏对比 ${glassWorst('accent', MATERIAL.toast).toFixed(2)}，提示条的「撤销」改用主文字` : ''}${MENU_DANGER ? `。错误色在材质上最坏对比 ${MENU_DANGER.toFixed(2)}，删除项文字改用主文字，图标保留错误色` : ''}` })}</div>`,
     `</div>`,
   ].join('\n');
 }
@@ -486,6 +567,9 @@ function patternsSection() {
   const phone = (body, name, useText) => `<div class="card"><div class="pattern"><div class="phone q"><div class="sbar"><span>9:41</span></div>${body}</div></div>${cap({ name, use: useText })}</div>`;
   const mark = (w, attrs = '') => logo.symbol ? themed(logo.symbol, logo.symbolReverse, `alt="" style="width:${w}px"${attrs}`) : '';
   const lockup = logo.lockup ? themed(logo.lockup, logo.lockupReverse, `alt="${esc(brand)}" style="height:36px;width:auto;align-self:flex-start"`) : mark(40, ' ');
+  const bars = ['appbar', 'tabbar', 'toast'].filter(k => MATERIAL[k]);
+  const photos = (from, n) => `<div class="photos">${Array.from({ length: n }, (_, i) => `<span style="background:${series((from + i) % 6 + 1)}"></span>`).join('')}</div>`;
+  const glassPhone = MATERIAL.appbar || MATERIAL.tabbar ? `<div class="card"><div class="pattern"><div class="phone q glass-demo"><div class="appbar"><div class="sbar"><span>9:41</span></div><h3 class="h2">相册</h3></div><div class="scr">${photos(0, 6)}<div class="item-card"><h4 class="h3">春季合集</h4><p class="body">32 张照片 · 今天 10:20</p></div>${photos(2, 9)}</div>${MATERIAL.toast ? `<div class="toast" role="status" style="position:absolute;z-index:2;left:var(--sp-4);right:var(--sp-4);bottom:calc(52px + var(--sp-4) + var(--sp-3))">${icon('success')}已加入收藏<button class="btn btn-text state-layer focus-ring">撤销</button></div>` : ''}${tabbar(1)}</div></div>${cap({ name: '玻璃浮层', use: `${bars.map(k => MAT_PARTS[k]).join('、')}用材质，内容从下面滚过；降低透明度、高对比或不支持 backdrop-filter 时换成浮层实底` })}</div>` : '';
   return [
     `    <h2>页面模式 · 通用</h2>`,
     `    <p class="sub">${note('patterns', '组件拼成页面后的样子，按 390 宽 1:1 绘制，只用前面各节已有的组件。文案是渲染器内置的中性示例，不读项目业务数据。')}</p>`,
@@ -496,6 +580,7 @@ function patternsSection() {
     phone(`<div class="appbar"><h3 class="h2">文件</h3></div><div class="center">${mark(64)}<h3 class="h2" style="margin-top:var(--sp-2)">还没有文件</h3><p class="body">上传第一个文件，团队成员都能看到。</p><button class="btn btn-primary state-layer focus-ring" style="margin-top:var(--sp-2)">${icon('add')}上传文件</button></div>${tabbar(0)}`, '空状态', '品牌符号 + 一句说明 + 一个主按钮'),
     phone(`<div class="appbar"><h3 class="h2">首页</h3></div><div class="scr"><div class="skel" style="height:40px"></div><div class="skel" style="height:196px;border-radius:var(--sp-radius-card)"></div><div class="skel" style="height:196px;border-radius:var(--sp-radius-card)"></div></div>${tabbar(0)}`, '加载中', '骨架屏用凹陷表面，整块透明度呼吸；减少动态效果时静止。加载不用标志自旋'),
     phone(`<div class="appbar"><h3 class="h2">发现</h3></div><div class="center">${icon('error', 'ic', ' style="width:48px;height:48px;color:var(--semantic-color-feedback-error)"')}<h3 class="h2" style="margin-top:var(--sp-2)">没连上网络</h3><p class="body">检查网络后重试，已填的内容会保留。</p><button class="btn btn-secondary state-layer focus-ring" style="margin-top:var(--sp-2)">重试</button></div>${tabbar(1)}`, '整页错误', '标题说发生了什么，正文说怎么办；重试用次按钮'),
+    glassPhone,
     `</div>`,
   ].join('\n');
 }
@@ -520,6 +605,8 @@ function devSection() {
     `<div class="card">${head('引入顺序', 'HTML')}${pre([`<span class="c">&lt;!-- ${files.map((f, i) => `${i + 1} ${f[1]}`).join(' · ')} --&gt;</span>`, ...files.map(link), '', `<span class="c">&lt;!-- light / dark，不设 = 跟随系统 --&gt;</span>`, `&lt;html lang="${esc(cfg.lang ?? 'zh-CN')}" data-theme="dark"&gt;`].join('\n'))}</div>`,
     tw ? `<div class="card">${head('Tailwind v4', '适配文件会带上 tokens.css；状态层进 base 层')}${tw}</div>` : '',
     `<div class="card">${head('全局规则', '写在引入 token 与字体之后')}${pre([`<span class="c">/* 可变字体必须显式写字重，不让浏览器合成 */</span>`, `:root { font-synthesis: none; color-scheme: ${BASE}; }`, ...(OTHER ? [`:root[data-theme="${OTHER}"] { color-scheme: ${OTHER}; }`, `@media (prefers-color-scheme: ${OTHER}) {`, `  :root:not([data-theme="${BASE}"]) { color-scheme: ${OTHER}; }`, `}`] : []), `<span class="c">/* 带 lang 的元素重套正文字阶：继承来的字体栈不随 :lang 覆盖切换 */</span>`, `:where(body, body [lang]) {`, `  font-family: var(--semantic-typography-body-font-family);`, `  font-size: var(--semantic-typography-body-font-size);`, `  line-height: var(--semantic-typography-body-line-height);`, `  letter-spacing: var(--semantic-typography-body-letter-spacing);`, `}`, ...(TWSRC && R.dark ? [`<span class="c">/* Tailwind 的 dark: 与 tokens.css 同一判据 */</span>`, `@custom-variant dark {`, `  &amp;:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }`, `  @media ${BASE === 'dark' ? 'not (prefers-color-scheme: light)' : '(prefers-color-scheme: dark)'} {`, `    &amp;:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) { @slot; }`, `  }`, `}`] : [])].join('\n'))}</div>`,
+    SQUIRCLE ? `<div class="card">${head('连续圆角', 'tokens 记视觉半径')}${pre([`<span class="c">/* 不支持 corner-shape 的浏览器画同样大小的圆弧 */</span>`, `.card { border-radius: ${V(RADIUS.card)}; }`, `@supports (corner-shape: squircle) {`, `  .card { border-radius: calc(${V(RADIUS.card)} * ${SQ_SCALE}); corner-shape: squircle; }`, `  <span class="c">/* 状态层的 ::after 继承圆角，也要继承形状 */</span>`, `  .state-layer::after { corner-shape: inherit; }`, `}`].join('\n'))}</div>` : '',
+    MAT_KEYS.length ? (k => { const p = MATERIAL[k], f = glassFilter(p), sel = MAT_SEL[k].split(' ').pop(); return `<div class="card">${head('浮层材质', `只给${MAT_KEYS.map(c => MAT_PARTS[c]).join('、')}`)}${pre([`${sel} { background: var(--semantic-color-surface-overlay); }`, `@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {`, `  ${sel} {`, `    background: ${V(`${p}.tint`)};`, `    -webkit-backdrop-filter: ${f};`, `    backdrop-filter: ${f};`, `  }`, `}`, `@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {`, `  ${sel} { background: var(--semantic-color-surface-overlay); -webkit-backdrop-filter: none; backdrop-filter: none; }`, `}`].join('\n'))}</div>`; })(FLOATING[0] ?? MAT_KEYS[0]) : '',
     `<div class="card">${head('主按钮', '状态全部来自状态层')}${pre([`&lt;button class="state-layer focus-ring …"&gt;保存&lt;/button&gt;`, '', `<span class="c">&lt;!-- 提交中：仍可聚焦，事件里拦截 --&gt;</span>`, `&lt;button aria-disabled="true" class="state-layer focus-ring …"&gt;`, `  &lt;svg class="animate-spin"&gt;…&lt;/svg&gt;提交中`, `&lt;/button&gt;`].join('\n'))}</div>`,
     `</div>`,
     group('产品代码里的写法', '从适配文件读出；适配文件没映射的写变量'),
@@ -591,7 +678,7 @@ const BODY = [
   section('notused', 'dev', notUsedSection()), section('stress', 'dev', stressSection()),
 ].join('\n\n');
 const productCss = cfg.sampleCss ? read(cfg.sampleCss).trim() : '';
-const sampleCss = [aliasCss, fs.readFileSync(path.join(HERE, 'sample.css'), 'utf8').trim(), '/* 字阶工具类：渲染器按 tokens 生成 */', generatedTypeCss, productCss && `/* 品牌样本层：${cfg.sampleCss} */\n${productCss}`].filter(Boolean).join('\n');
+const sampleCss = [aliasCss, fs.readFileSync(path.join(HERE, 'sample.css'), 'utf8').trim(), squircleCss, glassCss, '/* 字阶工具类：渲染器按 tokens 生成 */', generatedTypeCss, productCss && `/* 品牌样本层：${cfg.sampleCss} */\n${productCss}`].filter(Boolean).join('\n');
 const docFonts = cfg.doc?.fonts ?? {};
 const fontVar = (p, fb) => p ? V(p) : fb;
 const docVars = [

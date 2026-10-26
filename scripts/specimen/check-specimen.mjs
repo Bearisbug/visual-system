@@ -46,7 +46,7 @@ const html = fs.readFileSync(at(OUT_HTML), 'utf8');
 const sampleCss = html.match(/<style id="sample-layer">([\s\S]*?)<\/style>/)?.[1] ?? '';
 const SAMPLE_EL = '.phone *, .samples > *, .states > div > *, main :is(.btn, .field, .notice, .toast, .menu, .menu .row, .tag, .badge, .list, .glist, .seg, .switch, .check, .radio, .tabbar, .tabs, .sheet, .item-card, .h1, .h2, .h3, .body, .label, .cap-t, .strong, .link, .opt, .inline-sample, .material-sample)';
 const decls = text => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/gi)].map(m => [m[1].toLowerCase(), m[2].trim()]);
-const C1_PROPS = /^(color|background|background-color|border(-(top|right|bottom|left))?-color|font-size|line-height|letter-spacing|font-weight|gap|row-gap|column-gap|padding(-[a-z-]+)?|margin(-[a-z-]+)?|border(-[a-z]+)*-radius|box-shadow|transition-duration|transition-timing-function)$/;
+const C1_PROPS = /^(color|background|background-color|border(-(top|right|bottom|left))?-color|font-size|line-height|letter-spacing|font-weight|gap|row-gap|column-gap|padding(-[a-z-]+)?|margin(-[a-z-]+)?|border(-[a-z]+)*-radius|corner-shape|box-shadow|transition-duration|transition-timing-function)$/;
 const C1_OK = /^(0|0px|auto|none|inherit|initial|unset|normal|transparent|currentcolor|100%|50%|-?\d+(\.\d+)?%? *)$/i;
 const literal = (p, v) => C1_PROPS.test(p) && !/var\(|env\(/.test(v) && !C1_OK.test(v);
 const c1 = [], c8 = [];
@@ -57,7 +57,13 @@ const scan = (where, text) => {
     for (const item of SRC.meta?.notUsed ?? []) { const c = item.css; if (c && ((c.property && prop === c.property.toLowerCase() && (!c.valuePattern || new RegExp(c.valuePattern, 'i').test(v))) || (!c.property && c.valuePattern && new RegExp(c.valuePattern, 'i').test(v)))) c8.push(`${item.id} · ${where}: ${p}: ${v}`); }
   }
 };
-scan('sample-layer', sampleCss.replace(/^\s*(:root, \[data-theme\]|\[data-theme="\w+"\]) \{[\s\S]*?\n\}/gm, ''));
+// at-rule conditions such as @supports (corner-shape: squircle) are not declarations
+scan('sample-layer', sampleCss.replace(/^\s*(:root, \[data-theme\]|\[data-theme="\w+"\]) \{[\s\S]*?\n\}/gm, '').replace(/@(supports|media)[^{]*/g, ''));
+// C8: backdrop-filter only on material samples, the floating components specimen.json registers and [data-material] in brand fragments
+const MAT_SEL = { appbar: '.glass-demo .appbar', tabbar: '.tabbar', sheet: '.sheet', menu: '.menu', toast: '.toast' };
+const GLASS_REG = Object.keys(cfg.components?.material ?? {}).map(k => MAT_SEL[k]).filter(Boolean).join(', ');
+const GLASS_OK = ['.material-sample', '[data-material]', GLASS_REG].filter(Boolean).join(', ');
+const glassOutside = (page, sel) => page.$$eval('main *', (els, ok) => els.filter(e => getComputedStyle(e).backdropFilter !== 'none' && !e.matches(ok)).slice(0, 5).map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`), sel);
 
 fs.mkdirSync(at(QA), { recursive: true });
 // only this check's own files: the directory may hold other evidence
@@ -91,6 +97,8 @@ try {
     run.sections = boxes.map(b => `${b.id}:${b.h}`);
     for (const b of boxes) for (let y = 0, i = 1; y < b.h; y += 8000, i++)
       await page.screenshot({ path: at(path.join(QA, `${b.id}-${tag}${b.h > 8000 ? `-${i}` : ''}.png`)), fullPage: true, animations: 'disabled', clip: { x: 0, y: b.y + y, width, height: Math.min(8000, b.h - y) } });
+    run.backdropOutside = await glassOutside(page, GLASS_OK);
+    expect(run.backdropOutside.length === 0, `${tag}: C8 backdrop-filter outside material samples and registered floating components: ${run.backdropOutside}`);
     run.overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(run.overflow <= 0, `${tag}: page overflows horizontally by ${run.overflow}px`);
     run.wideElements = await page.evaluate(() => [...document.querySelectorAll('main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > document.documentElement.clientWidth + 1 && !e.closest('.hscroll, .code'); }).slice(0, 5).map(e => `${e.tagName}.${e.className}`));
@@ -190,6 +198,8 @@ try {
     const full = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0, i = 1; y < full; y += 8000, i++) await page.screenshot({ path: at(path.join(QA, `page-1440-${name}-${i}.png`)), fullPage: true, animations: 'disabled', clip: { x: 0, y, width: 1440, height: Math.min(8000, full - y) } });
     result[name] = 'screenshots only; review them by eye';
+    // registered glass falls back to a solid surface under more contrast (the material section's own samples stay glass)
+    if (name === 'contrast-more' && GLASS_REG) { result.glassFallback = await page.$$eval(GLASS_REG, els => els.filter(e => getComputedStyle(e).backdropFilter !== 'none').length); expect(result.glassFallback === 0, `contrast-more: ${result.glassFallback} registered glass components keep backdrop-filter`); }
     await ctx.close();
   }
   // WCAG 1.4.10 reflow: at 320 CSS px wide the page must not scroll sideways in any mode
@@ -208,7 +218,7 @@ expect(c1.length === 0, `C1: literal values in the sample layer: ${c1.slice(0, 1
 expect(c8.length === 0, `C8: notUsed matches in the sample layer: ${c8.join(' | ')}`);
 for (const f of fs.readdirSync(at(QA)).filter(f => OWN(f) && f.endsWith('.png')).sort()) result.outputs[`${relOut(at(QA))}/${f}`] = sha(at(path.join(QA, f)));
 result.failures = failures; result.result = failures.length ? 'fail' : 'pass';
-result.scope = 'Headless Chromium on this machine: sample-layer literal and notUsed scan, per-section screenshots at 390 and 1440 in every mode, page reflow at 320, swatch and role colours, type samples against the resolved tokens, states, keyboard focus, icon sizes, WCAG 1.4.12 text spacing and rendered fonts. Not a full accessibility audit; other platforms not covered; visual review is a separate step.';
+result.scope = 'Headless Chromium on this machine: sample-layer literal and notUsed scan, per-section screenshots at 390 and 1440 in every mode, page reflow at 320, swatch and role colours, type samples against the resolved tokens, states, keyboard focus, icon sizes, backdrop-filter placement and its contrast-more fallback, WCAG 1.4.12 text spacing and rendered fonts. Not a full accessibility audit; other platforms not covered; visual review is a separate step.';
 fs.writeFileSync(at(path.join(QA, 'specimen-check.json')), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify({ result: result.result, failures, sections: result.runs[0]?.sections.length, screenshots: Object.keys(result.outputs).length }, null, 1));
 process.exitCode = failures.length ? 1 : 0;

@@ -179,6 +179,10 @@ details.tok summary span { color: var(--semantic-color-text-tertiary); font-weig
 .backdrops .bd-black { background: #000000; }
 .backdrops .bd-text { position: absolute; inset: 16px; font: 700 40px/1.1 var(--doc-en); color: #000000; overflow: hidden; }
 .backdrops .bd-black .bd-text { color: #FFFFFF; }
+/* 玻璃浮层样本的底图：彩色块与大字，从浮层下面透出来 */
+.stage.has-behind { isolation: isolate; overflow: hidden; }
+.behind { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.behind .bd-text { padding: 16px; font: 700 40px/1.1 var(--doc-en); color: var(--semantic-color-text-primary); overflow: hidden; }
 .prose-sample { max-width: 40em; }
 .prose-sample[lang="en"] { max-width: 70ch; }
 

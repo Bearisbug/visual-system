@@ -1,4 +1,4 @@
-# 标准组件样例页（Specimen）规格 · v1.3
+# 标准组件样例页（Specimen）规格 · v1.4
 
 visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性渲染器与验收脚本（§8）：品牌目录写一份 `specimen.json`，运行渲染器生成样例页，再运行验收脚本出截图与检查报告。执行者不手搭样例页。
 
@@ -24,7 +24,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 | `fontWeight` | 字重 | 本系统允许的字重集合 | Apple 文本样式只用 Regular / Semibold / Bold |
 | `color` | 颜色角色 | 文字（主 / 次 / 弱）、表面（sunken / default / raised / overlay）、强调、强调上的文字、语义（成功 / 警告 / 错误）、分隔线、选中高亮 | 每个角色映射到一个 token 键，见 §6 映射表 |
 | `space` | 间距 | 数值刻度；语义三级：组内 / 组间 / 区块 | |
-| `radius` | 圆角 | 各档精确值；胶囊；内圆角下限 | 同心公式：内圆角 = max(外圆角 − 内边距, 下限) |
+| `radius` | 圆角 | 各档精确值；胶囊；内圆角下限 | 同心公式：内圆角 = max(外圆角 − 内边距, 下限)。连续圆角（超椭圆）在 `semantic.radius` 组的 `$extensions["com.design-extract"].cornerStyle` 写 `squircle`，各档仍记视觉半径 |
 | `elevation` | 层级 | 表面色与阴影成对（sunken / default / raised / overlay） | 系统不用阴影时对应层的阴影标「不适用」并写理由；暗色下层级越高表面越亮 |
 | `state` | 状态层 | hover / focus / pressed / dragged / disabled 的叠加透明度；焦点环（粗细、偏移、颜色） | 参考值：Material hover 0.08、focus 0.10、pressed 0.10、dragged 0.16、disabled 0.38 |
 | `motion` | 动效 | 时长档、缓动档 | |
@@ -32,7 +32,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 | `typographyDisplay` | 展示字阶（可选） | 同字阶，用于固定画布的宣传物料 | 与字阶共用字体族、字重集合与颜色角色；样例页只在 §4.1 另列一组 |
 | `breakpoint` | 断点（可选） | 至少 390 与 1440 两档对应的布局差异 | |
 | `zIndex` | z-index（可选） | z-index 刻度 | |
-| `material` | 材质（可选） | 半透明表面的模糊与着色 | |
+| `material` | 材质（可选） | 每种材质的着色 `tint`；可选 `blur`、`saturate`、`brightness`（backdrop-filter 三项）与浮层内描边 `edge` | 哪些浮层用哪种材质写在 `specimen.json` 的 `components.material`（§8.2） |
 | `dataViz` | 数据可视化（可选） | 分类色、顺序色、状态色 | |
 
 标「可选」的类别在系统声明不适用时标「不适用」，与「缺」分开。例如一个项目只有一种设备、弹层由播放器叠放时，断点和 z-index 标「不适用」。其余类别不能标「不适用」，没有值时标「缺」并写原因。
@@ -41,14 +41,14 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 | 编号 | 约束 | 判定方法 |
 |---|---|---|
-| C1 | 样本层的颜色、字号、行高、字距、字重、间距、圆角、阴影、时长、缓动只读 CSS 变量 | 按属性白名单机械检查：白名单内属性的值必须含 `var(--…)`、`env(…)`，或是登记过的字面量——`0`、`auto`、`none`、`100%`、`50%`、`currentColor`、`transparent`、`inherit`、媒体查询断点（`var()` 不能用于 `@media`）。样本层指 `<style id="sample-layer">` 与组件、页面模式里元素的行内样式；文档层（卡片框、舞台、标注、顶栏）的版式另成文件，不受 C1 约束 |
+| C1 | 样本层的颜色、字号、行高、字距、字重、间距、圆角、圆角形状、阴影、时长、缓动只读 CSS 变量 | 按属性白名单机械检查：白名单内属性的值必须含 `var(--…)`、`env(…)`，或是登记过的字面量——`0`、`auto`、`none`、`100%`、`50%`、`currentColor`、`transparent`、`inherit`、媒体查询断点（`var()` 不能用于 `@media`）。样本层指 `<style id="sample-layer">` 与组件、页面模式里元素的行内样式；文档层（卡片框、舞台、标注、顶栏）的版式另成文件，不受 C1 约束 |
 | C2 | 每个样本旁标注「token 名 + 计算值」，由脚本读 `getComputedStyle` 生成 | 改一个 token，标注同步变化。计算值按浏览器原样显示（`rgb()` / `color(display-p3 …)`、字距为 px），不强行转 hex |
 | C3 | 状态并排静态展示，状态选择器与真实伪类成对书写（`.is-hover, :hover`），状态样式只由状态层 token 推出；状态层的实现（如叠加层工具类）样例页与真实页面共用同一份 | ① 每个状态格至少一项计算样式与默认格不同。对比度只约束两类：焦点指示对相邻颜色 ≥ 3:1（WCAG 2.4.13），选中 / 勾选指示 ≥ 3:1（WCAG 1.4.11）；悬停、按下只要求可分（M3 的 0.08 悬停叠加层前后对比约 1.1），禁用不设对比要求。② Playwright 真实 hover、按下、Tab 聚焦后的计算样式与强制态一致；`:visited` 豁免 ②，因为浏览器对 `:visited` 的 `getComputedStyle` 返回未访问的值 |
-| C4 | 根节点 `data-theme` 是模式切换的唯一来源；只有颜色一节亮暗并排，其余各节按模式分别渲染 | 两种模式逐元素比较 color / background / border 计算值，相同又未标 `data-mode-invariant` 的判失败 |
+| C4 | 根节点 `data-theme` 是模式切换的唯一来源；只有颜色一节亮暗并排，其余各节按模式分别渲染 | 两种模式逐元素比较 color / background / border / box-shadow 计算值，相同又未标 `data-mode-invariant` 的判失败 |
 | C5 | 文本样本中英双语，含中英混排与中文标点 | 每档字阶至少一行中文、一行英文 |
 | C6 | 零构建、零外网依赖；样例页链接品牌目录里的 tokens.css、字体入口与状态层文件，与产品页面同源；文档层 CSS 是同目录的 `specimen-doc.css`；图标内联 | 断网打开样例页渲染完整。字体只允许 `system-ui` 栈，或品牌目录内的 WOFF2 |
 | C7 | 分节，每节有稳定 `id`，可单独截图 | 验收脚本按节截图，一节一张，高于 8000 px 的节按 8000 px 切张。阅读时一节可以长于一屏；规格编号只进元素 `id` 与本文，页面上显示「01 — 品牌基础」这类分组编号 |
-| C8 | 「本系统不用」声明：系统不用的手法写进 §4.15，并机械检查；同一份声明也供真实页面的 lint 使用 | 只扫样本层：`meta.notUsed` 里带 `css` 的条目零命中；`backdrop-filter` 只出现在材质样本。文档层顶栏的玻璃滤镜不算违规 |
+| C8 | 「本系统不用」声明：系统不用的手法写进 §4.15，并机械检查；同一份声明也供真实页面的 lint 使用 | 只扫样本层：`meta.notUsed` 里带 `css` 的条目零命中；`backdrop-filter` 只出现在材质样本、`components.material` 登记的浮层和品牌片段里带 `data-material` 的元素，验收脚本按计算样式逐元素检查，并在高对比模式下检查登记的浮层已回到实底。文档层顶栏的玻璃滤镜不算违规 |
 | C9 | 截图环境可追溯 | 默认 DPR 1，发丝线声明为 0.5px 的系统另跑 DPR 2；截图元数据记录系统、浏览器版本、DPR，以及 CDP `CSS.getPlatformFontsForNode` 读出的字阶样本实际渲染字体。环境不同的两组截图标「不可比」，不做差异判定。基准截图推荐固定用 macOS 机器 |
 
 ## 4. 章节
@@ -97,11 +97,11 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ### 4.5 圆角、层级与材质
 
-- 每档圆角样本；胶囊样本。
+- 每档圆角样本；胶囊样本。系统用连续圆角时，各档样本按超椭圆画，另并排一对大样本对照超椭圆与不支持 `corner-shape` 时的圆弧回退。
 - 嵌套圆角：外、内同心；内圆角算出来小于下限时取下限的样本。
 - 层级：sunken / default / raised / overlay 四层表面与阴影成对展示，亮暗各一；z-index 刻度表。
 - 发丝线：按 §2 声明的值渲染一组分隔线（全宽、带缩进）。
-- 材质：半透明背景压在复杂底图上，含其上的文字（vibrancy）样本。系统不用材质则省略并在 §4.15 声明。
+- 材质：半透明背景压在复杂底图上，含其上的文字（vibrancy）样本，列出材质的全部字段和用在哪些浮层。文字在材质上的对比度按最坏情况列表（文字三档、强调与成功、警告、错误）：底图取纯白与纯黑，乘 `brightness` 后叠 `tint`，正文低于 4.5 标红。系统不用材质则省略并在 §4.15 声明。
 
 ### 4.6 焦点与状态层
 
@@ -142,12 +142,14 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 ### 4.11 导航
 
 - 顶栏、标签栏或侧栏条目：激活 / 未激活 / 悬停。
+- 标签栏用材质时压在彩色底图上画；当前项改用选中高亮胶囊加主文字粗体，其他项用次文字，次文字在材质上最坏对比低于 4.5 时用主文字。
 
 ### 4.12 反馈与叠层
 
 - 提示条（toast / banner）、徽标、气泡提示。
 - 对话框、底部弹层：在节内定高框里静态渲染（含遮罩），不用 `position: fixed` 盖住整页。
 - 加载（骨架屏 / 进度）、空态、错误态各一个样本。
+- 提示条、菜单、底部弹层用材质时按材质画，提示条与菜单压在彩色底图上；强调色在材质上最坏对比低于 4.5 时，提示条的文字按钮改用主文字；错误色低于 4.5 时，菜单危险项的文字改用主文字，图标保留错误色；降低透明度（`prefers-reduced-transparency`）、高对比（`prefers-contrast: more`）或不支持 `backdrop-filter` 时回到浮层实底。
 
 ### 4.13 动效
 
@@ -194,7 +196,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ### 4.20 页面模式
 
-- 通用：登录、危险操作确认（底部弹层，焦点落在取消）、设置、空状态、加载中（骨架屏）、整页错误，按 390 宽画在手机框里。
+- 通用：登录、危险操作确认（底部弹层，焦点落在取消）、设置、空状态、加载中（骨架屏）、整页错误，按 390 宽画在手机框里。顶栏或标签栏用材质时另加一屏「玻璃浮层」：内容从顶栏和标签栏下面滚过。
 - 本产品：见 4.18，节眉标「本产品」，与通用模式分开。
 
 ### 4.21 物料
@@ -203,7 +205,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ### 4.22 开发参考
 
-- 接入：引入顺序（token 文件 → 字体入口 → 状态层；Tailwind 下状态层进 `layer(base)`）、全局规则（`font-synthesis`、`color-scheme`、在 `body [lang]` 上重套正文字阶、Tailwind 的 `@custom-variant dark`）、主按钮与提交中的写法。
+- 接入：引入顺序（token 文件 → 字体入口 → 状态层；Tailwind 下状态层进 `layer(base)`）、全局规则（`font-synthesis`、`color-scheme`、在 `body [lang]` 上重套正文字阶、Tailwind 的 `@custom-variant dark`）、主按钮与提交中的写法；系统用到时另给连续圆角与浮层材质的写法。
 - 产品代码里的写法：每个颜色角色与字阶的 CSS 变量、Tailwind 类名、shadcn 类名，从两个适配文件读出；适配文件没映射的写变量。
 - 修改与重建：哪些文件是生成物、改值后跑哪几条命令。
 - 全部 token：tokens.css 逐项，浅色与深色并排，另列每种语言覆盖。
@@ -216,7 +218,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 1. **截图集合**：390 与 1440 两个宽度 × 每个模式，按节截图（C7、C9）；另在 1440 浅色下各截一次 `prefers-contrast: more` 与 `forced-colors: active` 的整页。forced-colors 下 box-shadow 会被强制去掉，只靠阴影区分的卡片、用 box-shadow 画的焦点环在这组截图里必须仍然可辨。
 2. **数值检查**：带 `data-token` 的色块与角色颜色在每个模式下等于 resolved 快照；字阶样本的字号、行高、字距、字重与字体族首项按语言等于 resolved 快照（中文取 `langOverrides`）；标注计算值的元素不为空。
 3. **状态检查**：C3 的两步，加文本框聚焦、提交中演示、从页首起 16 个 Tab 停点都有可见焦点环；WCAG 1.4.12 文字间距覆盖下每节不横向溢出。
-4. **机械门**：C1 白名单、C8 notUsed 只扫样本层；控制台零报错、零加载失败；页面不横向溢出。
+4. **机械门**：C1 白名单、C8 notUsed 只扫样本层；C8 的 `backdrop-filter` 位置按每次截图时的计算样式查，`prefers-contrast: more` 整页里登记的材质浮层回到实底；控制台零报错、零加载失败；页面不横向溢出。
 5. **视觉评审**：由没参与制作的评审方，只拿按节截图（细节处裁图放大）与参考图，逐节列差异。该步骤属于评审流程，不属于样例页生成工具。
 
 `prefers-reduced-transparency` Safari 不支持，材质的降透明回退只在 Chromium 下验。
@@ -273,9 +275,9 @@ NODE_PATH=$(npm root -g) node <visual-system 技能目录>/scripts/specimen/chec
 | `logo` | 是 | `symbol`、`symbolReverse`、`symbolSmall`、`symbolSmallReverse`、`wordmark`、`wordmarkReverse`、`lockup`、`lockupReverse`；顶栏、登录与空状态用。可选 `topbar`：`height`（顶栏字标高度，px）、`symbol: false`（顶栏只放字标）、`wordmark` / `wordmarkReverse`（顶栏另用的字标） |
 | `hero` | 否 | `eyebrow`、`title`、`titleLang`、`tagline`、`lead`、`facts`（`[[粗体, 说明], …]`，默认按 tokens 统计）、`panel`（首屏右栏底色的 token 路径，默认强调色）、`panelImage` |
 | `doc` | 否 | `fonts.zh / en / display`：文档层字体的 token 路径，默认正文与首个展示字阶的字体族；`stages`：`{名称: token 路径}`，生成 `.stage.<名称>` 底色供片段使用 |
-| `components` | 否 | `radius.control / card / sheet`：控件、卡片、底部弹层的圆角 token，默认按值取最接近 10、16 的一档与最大一档；`badge.fill / text`：徽标底色与字色，默认选中高亮与主文字；`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射 |
+| `components` | 否 | `radius.control / card / sheet`：控件、卡片、底部弹层的圆角 token，默认按值取最接近 10、16 的一档与最大一档；`badge.fill / text`：徽标底色与字色，默认选中高亮与主文字；`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射；`material`：`{浮层: 材质 token 路径}`，浮层取 `appbar`、`tabbar`、`sheet`、`menu`、`toast`，路径指向 `semantic.material.<名称>`，需要 `meta.categories.material` 为 present。连续圆角不在这里配置，渲染器读 tokens 的 `cornerStyle` |
 | `sections` | 01 组与 `downloads` 是 | `{节 id: 片段路径}`，节 id 为 `brand`、`logo`、`app-icon`、`brand-color`、`brand-type`、`motif`、`voice`、`product`、`apps`、`downloads`，另可给 `dev`（接在生成的接入节之后）；值也可以是 `{"status": "notApplicable", "reason": "…"}`。片段从 `<h2>` 开始写，节眉由渲染器加 |
-| `sampleCss` | 否 | 品牌自有样本的 CSS，追加进样本层，同样受 C1、C8 约束 |
+| `sampleCss` | 否 | 品牌自有样本的 CSS，追加进样本层，同样受 C1、C8 约束。品牌片段里自画的材质元素加 `data-material` 属性；连续圆角写 `corner-shape: var(--sp-corner)`，半径乘 `var(--sp-corner-scale, 1)`；两个变量只在支持 `corner-shape` 且 tokens 声明了连续圆角时有值，缩放不写回退值 1 时，不支持的浏览器里整条圆角声明失效 |
 | `notes` | 否 | `{节 id: 导语}`，替换生成节的默认导语 |
 | `uses` | 否 | `{token 路径: 用途}`，替换卡片下的用途说明 |
 | `devPrefix`、`rebuild` | 否 | 接入代码里的路径前缀（默认 `brand/`）；「修改与重建」代码块的行，默认是生成器与这两条命令 |
