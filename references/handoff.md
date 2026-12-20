@@ -19,7 +19,7 @@
   4. 写法表：按项目所引的适配文件，颜色、字阶、圆角、阴影、动效、图标各一行，写产品代码里的类名（如 `text-body`、`rounded-md`、`shadow-raised`、`duration-fast`），适配文件没输出的写 `var(--semantic-*)`；写明中文页面用哪个类名或变量取到含中文字体的栈（`font-sans` 只含西文字体时中文页面不用它）。圆角组声明连续圆角时写 `@supports (corner-shape: squircle)` 里半径乘 1.8 并加 `corner-shape: squircle`、状态层 `::after` 写 `corner-shape: inherit`；有材质时写哪些浮层用哪种材质，以及降低透明度、高对比或不支持 `backdrop-filter` 时回到实底。这两种写法与样例页「接入」节一致。有图表时加图表一行（[图表配色](token-charts.md)第 4 步）。
   5. 链接：样例页、资产与 release、上游快照与漂移检测、已知缺口，以及重建与检查命令。命令写成「在产品仓根目录执行 `node <visual-system 技能目录>/scripts/build-tokens.mjs brand`」与 `node <visual-system 技能目录>/scripts/check-tokens.mjs brand …`，占位原样保留，交付目录不是 `brand/` 时换成实际目录；禁止写本机绝对路径或指向其他仓库的相对路径。
 
-  数值表留在 tokens 与样例页，检查结果留在 `qa/`，过程与历史留在工作记录。项目里已有旧交付的 `brand/DESIGN.md` 时，本次改到入口就把它改名为 `BRAND.md`：仍有效的规则与例外归入上面五部分，不另留章节；旧正文里的数值表、检查结果与过程记录按上一句的去处移走或删除，删掉生成器写的 frontmatter 数值块，同步项目 `AGENTS.md`、`CLAUDE.md` 与 README 里的引用。
+  数值表留在 tokens 与样例页，检查结果留在 `qa/`，过程与历史留在工作记录。项目里已有旧交付的 `brand/DESIGN.md` 时，本次要改入口的规则或结构就把它改名为 `BRAND.md`；只为同步已变的数值改几行时就地改，不触发改名。改名时，仍有效的规则与例外归入上面五部分，不另留章节；旧正文里的数值表、检查结果与过程记录按上一句的去处移走或删除，删掉生成器写的 frontmatter 数值块，同步项目 `AGENTS.md`、`CLAUDE.md` 与 README 里的引用。
 - 落位：在用户项目内交付时默认写入项目根 `brand/`，一个项目只放一个品牌，不设品牌名子目录；项目已约定其他目录或用户另行指定时从其约定，独立示例写入用户指定目录。已有 `brand/` 时原地更新受影响文件，不另建第二份。只建实际有产物的目录。
 
   | 路径 | 内容 |
