@@ -1,4 +1,4 @@
-# 标准组件样例页（Specimen）规格 · v1.4
+# 标准组件样例页（Specimen）规格 · v1.5
 
 visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性渲染器与验收脚本（§8）：品牌目录写一份 `specimen.json`，运行渲染器生成样例页，再运行验收脚本出截图与检查报告。执行者不手搭样例页。
 
@@ -142,7 +142,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 ### 4.11 导航
 
 - 顶栏、标签栏或侧栏条目：激活 / 未激活 / 悬停。
-- 标签栏用材质时压在彩色底图上画；当前项改用选中高亮胶囊加主文字粗体，其他项用次文字，次文字在材质上最坏对比低于 4.5 时用主文字。
+- 标签栏用材质时压在彩色底图上画；当前项改用选中高亮胶囊加强调色粗体，强调色对选中高亮低于 4.5 时用主文字；其他项用次文字，次文字在材质上最坏对比低于 4.5 时用主文字。
 
 ### 4.12 反馈与叠层
 
@@ -275,7 +275,7 @@ NODE_PATH=$(npm root -g) node <visual-system 技能目录>/scripts/specimen/chec
 | `logo` | 是 | `symbol`、`symbolReverse`、`symbolSmall`、`symbolSmallReverse`、`wordmark`、`wordmarkReverse`、`lockup`、`lockupReverse`；顶栏、登录与空状态用。可选 `topbar`：`height`（顶栏字标高度，px）、`symbol: false`（顶栏只放字标）、`wordmark` / `wordmarkReverse`（顶栏另用的字标） |
 | `hero` | 否 | `eyebrow`、`title`、`titleLang`、`tagline`、`lead`、`facts`（`[[粗体, 说明], …]`，默认按 tokens 统计）、`panel`（首屏右栏底色的 token 路径，默认强调色）、`panelImage` |
 | `doc` | 否 | `fonts.zh / en / display`：文档层字体的 token 路径，默认正文与首个展示字阶的字体族；`stages`：`{名称: token 路径}`，生成 `.stage.<名称>` 底色供片段使用 |
-| `components` | 否 | `radius.control / card / sheet`：控件、卡片、底部弹层的圆角 token，默认按值取最接近 10、16 的一档与最大一档；`badge.fill / text`：徽标底色与字色，默认选中高亮与主文字；`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射；`material`：`{浮层: 材质 token 路径}`，浮层取 `appbar`、`tabbar`、`sheet`、`menu`、`toast`，路径指向 `semantic.material.<名称>`，需要 `meta.categories.material` 为 present。连续圆角不在这里配置，渲染器读 tokens 的 `cornerStyle` |
+| `components` | 否 | `radius.control / card / sheet`：控件、卡片、底部弹层的圆角 token，默认按值取最接近 10、16 的一档与最大一档；`badge.fill / text`：徽标底色与字色，默认选中高亮与主文字；`primaryButton.fill / text`：主按钮底色与字色，默认强调与强调上的文字；主按钮底色太浅、不能兼作链接文字时（例如亮黄）单独指定，强调色仍管链接、开关、勾选与焦点环，颜色节与对比度矩阵各加一行主按钮；`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射；`material`：`{浮层: 材质 token 路径}`，浮层取 `appbar`、`tabbar`、`sheet`、`menu`、`toast`，路径指向 `semantic.material.<名称>`，需要 `meta.categories.material` 为 present。连续圆角不在这里配置，渲染器读 tokens 的 `cornerStyle` |
 | `sections` | 01 组与 `downloads` 是 | `{节 id: 片段路径}`，节 id 为 `brand`、`logo`、`app-icon`、`brand-color`、`brand-type`、`motif`、`voice`、`product`、`apps`、`downloads`，另可给 `dev`（接在生成的接入节之后）；值也可以是 `{"status": "notApplicable", "reason": "…"}`。片段从 `<h2>` 开始写，节眉由渲染器加 |
 | `sampleCss` | 否 | 品牌自有样本的 CSS，追加进样本层，同样受 C1、C8 约束。品牌片段里自画的材质元素加 `data-material` 属性；连续圆角写 `corner-shape: var(--sp-corner)`，半径乘 `var(--sp-corner-scale, 1)`；两个变量只在支持 `corner-shape` 且 tokens 声明了连续圆角时有值，缩放不写回退值 1 时，不支持的浏览器里整条圆角声明失效 |
 | `notes` | 否 | `{节 id: 导语}`，替换生成节的默认导语 |

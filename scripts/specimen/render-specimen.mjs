@@ -147,6 +147,10 @@ for (const [k, p] of Object.entries(MATERIAL)) {
 if (Object.keys(MATERIAL).length && catStatus('material') !== 'present') die('components.material needs meta.categories.material present');
 const glassFilter = p => ['blur', 'saturate', 'brightness'].filter(f => has(`${p}.${f}`)).map(f => `${f}(${V(`${p}.${f}`)})`).join(' ') || 'none';
 const BADGE = cfg.components?.badge ?? { fill: rolePath('selection'), text: rolePath('text.primary') };
+// the primary button takes the accent unless the brand names its own pair: a fill too light for link text (a bright yellow)
+// fills the button while the accent keeps links, switches and the focus ring
+const PRIMARY_OWN = !!cfg.components?.primaryButton;
+const PRIMARY = cfg.components?.primaryButton ?? { fill: rolePath('accent'), text: rolePath('onAccent') };
 const SCRIM = ['semantic.color.scrim', 'semantic.color.surface.scrim'].find(has) ?? null;
 // without a scrim token the dark stand-in has to darken too: the dark primary text is light
 const scrimFor = m => m === 'dark' ? `color-mix(in srgb, ${RV('surface.sunken')} 72%, transparent)` : `color-mix(in srgb, ${RV('text.primary')} 40%, transparent)`;
@@ -155,6 +159,7 @@ const aliasCss = [
   ...Object.entries({ 1: 4, 2: 8, 3: 12, 4: 16, 6: 24 }).map(([n, px]) => `  --sp-${n}: ${V(`primitive.dimension.space.${nearest(spaces, px).k}`)};`),
   `  --sp-radius-control: ${V(RADIUS.control)};`, `  --sp-radius-card: ${V(RADIUS.card)};`, `  --sp-radius-sheet: ${V(RADIUS.sheet)};`,
   `  --sp-badge-fill: ${V(BADGE.fill)};`, `  --sp-badge-text: ${V(BADGE.text)};`,
+  `  --sp-primary-fill: ${V(PRIMARY.fill)};`, `  --sp-primary-text: ${V(PRIMARY.text)};`,
   `  --sp-scrim: ${SCRIM ? V(SCRIM) : scrimFor(BASE)};`,
   '}',
   ...(!SCRIM && OTHER ? [`[data-theme="${OTHER}"] {`, `  --sp-scrim: ${scrimFor(OTHER)};`, '}'] : []),
@@ -174,6 +179,9 @@ const squircleCss = SQUIRCLE ? [
   '  .seg button { border-radius: calc(var(--sp-radius-control) - var(--sp-1) / 2 * var(--sp-corner-scale)); }',
   '  .menu .row { border-radius: calc(var(--sp-radius-control) - var(--sp-1) * var(--sp-corner-scale)); }',
   '  .phone { border-radius: calc(var(--sp-radius-sheet) + var(--sp-2) * var(--sp-corner-scale)); }',
+  '  /* Chromium 的超椭圆裁切不作用于带 backdrop-filter 的子元素：贴着手机框边缘的栏要自己带上同样的角，否则直角会露出来 */',
+  '  .phone > .tabbar { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; corner-shape: inherit; }',
+  '  .glass-demo > .appbar { border-top-left-radius: inherit; border-top-right-radius: inherit; corner-shape: inherit; }',
   '}',
 ].join('\n') : '';
 const MAT_SEL = { appbar: '.glass-demo .appbar', tabbar: '.tabbar', sheet: '.sheet', menu: '.menu', toast: '.toast' };
@@ -181,6 +189,8 @@ const MAT_KEYS = Object.keys(MATERIAL), FLOATING = MAT_KEYS.filter(k => ['sheet'
 const glassRule = k => { const p = MATERIAL[k], f = glassFilter(p); return `  ${MAT_SEL[k]} { background: ${V(`${p}.tint`)}; -webkit-backdrop-filter: ${f}; backdrop-filter: ${f};${FLOATING.includes(k) && has(`${p}.edge`) ? ` box-shadow: inset 0 0 0 var(--semantic-layout-hairline) ${V(`${p}.edge`)}, var(--semantic-elevation-overlay);` : ''} }`; };
 // a glass tab bar can sit over anything: the other items take the secondary text only if it holds 4.5:1 in the worst case
 const TAB_TEXT = MATERIAL.tabbar && glassWorst('text.secondary', MATERIAL.tabbar) >= 4.5 ? 'text.secondary' : 'text.primary';
+// the current item sits on an opaque selection pill: accent text if it holds 4.5:1 there in every mode
+const TAB_CURRENT = MATERIAL.tabbar && MODES.every(m => contrast(val(rolePath('accent'), m), val(rolePath('selection'), m), m) >= 4.5) ? 'accent' : 'text.primary';
 // same for the toast's text action, which is accent on an opaque toast
 const TOAST_ACTION = MATERIAL.toast && glassWorst('accent', MATERIAL.toast) < 4.5 ? 'text.primary' : null;
 // a glass menu's danger item keeps the error colour on its icon (3:1 for graphics) and moves its label to the primary text
@@ -196,7 +206,7 @@ const glassCss = MAT_KEYS.length ? [
   '}',
   ...(MATERIAL.tabbar ? [
     `.tabbar a { color: ${RV(TAB_TEXT)}; }`,
-    `.tabbar a[aria-current="page"] { color: ${RV('text.primary')}; font-weight: var(--semantic-typography-body-strong-font-weight); }`,
+    `.tabbar a[aria-current="page"] { color: ${RV(TAB_CURRENT)}; font-weight: var(--semantic-typography-body-strong-font-weight); }`,
     `.tabbar a[aria-current="page"]::before { content: ""; position: absolute; inset: var(--sp-1) var(--sp-2); z-index: -1; border-radius: var(--semantic-radius-pill); background: ${RV('selection')}; }`,
   ] : []),
   ...(TOAST_ACTION ? [`.toast .btn-text { color: ${RV(TOAST_ACTION)}; }`] : []),
@@ -278,8 +288,9 @@ function colorSection() {
   const fgName = k => k === '@strong' ? '控件边框' : ROLE_NAME[k];
   const rows = fgs.map(([k, min]) => `<tr><td>${fgName(k)} <span style="color:var(--semantic-color-text-tertiary)">≥ ${min}</span></td>${MODES.map(m => surfaces.map(s => { const r = contrast(val(fgPath(k), m), val(rolePath(s), m), m); return `<td class="${r < min ? 'bad' : ''}">${r.toFixed(2)}</td>`; }).join('')).join('')}</tr>`).join('');
   const onAcc = rolePath('onAccent') && rolePath('accent') ? `<tr><td>强调上的文字 / 强调 <span style="color:var(--semantic-color-text-tertiary)">≥ 4.5</span></td>${MODES.map(m => { const r = contrast(val(rolePath('onAccent'), m), val(rolePath('accent'), m), m); return `<td class="${r < 4.5 ? 'bad' : ''}" colspan="${surfaces.length}">${r.toFixed(2)}</td>`; }).join('')}</tr>` : '';
+  const onPrimary = PRIMARY_OWN ? `<tr><td>主按钮文字 / 主按钮底 <span style="color:var(--semantic-color-text-tertiary)">≥ 4.5</span></td>${MODES.map(m => { const r = contrast(val(PRIMARY.text, m), val(PRIMARY.fill, m), m); return `<td class="${r < 4.5 ? 'bad' : ''}" colspan="${surfaces.length}">${r.toFixed(2)}</td>`; }).join('')}</tr>` : '';
   const sName = { 'surface.sunken': '凹陷', 'surface.default': '页面', 'surface.raised': '抬升', 'surface.overlay': '浮层' };
-  const table = `<div class="card hscroll"><table class="ttable ctable" style="min-width:${260 + 80 * surfaces.length * MODES.length}px"><tr><th>前景</th>${MODES.map(m => `<th colspan="${surfaces.length}">${MODE_NAME[m]}</th>`).join('')}</tr><tr><th></th>${MODES.map(() => surfaces.map(s => `<th>${sName[s]}</th>`).join('')).join('')}</tr>${rows}${onAcc}</table></div>`;
+  const table = `<div class="card hscroll"><table class="ttable ctable" style="min-width:${260 + 80 * surfaces.length * MODES.length}px"><tr><th>前景</th>${MODES.map(m => `<th colspan="${surfaces.length}">${MODE_NAME[m]}</th>`).join('')}</tr><tr><th></th>${MODES.map(() => surfaces.map(s => `<th>${sName[s]}</th>`).join('')).join('')}</tr>${rows}${onAcc}${onPrimary}</table></div>`;
   const absent = [];
   if (!SCRIM) absent.push(['遮罩 scrim', `对话框与底部弹层的遮罩。本页样本临时${MODES.map(m => `${MODES.length > 1 ? MODE_NAME[m] : ''}用${m === 'dark' ? '凹陷表面 72%' : '主文字色 40%'}`).join('，')}（<code>color-mix</code>），补 token 前产品里不要照抄这个值。`]);
   if (!has('semantic.color.surface.inverse')) absent.push(['反色表面 inverse', '提示条与工具提示没有反色表面可用，本页用浮层表面加阴影。']);
@@ -290,9 +301,9 @@ function colorSection() {
     group('表面', '浅色由凹陷到浮层逐层区分；暗色层级越高越亮'),
     grid(4, [chip('surface.sunken', '凹陷', '输入框底、凹陷区、分段控件轨道'), chip('surface.default', '页面', '页面底'), chip('surface.raised', '抬升', '卡片、列表、次按钮'), chip('surface.overlay', '浮层', '菜单、弹层、对话框、提示条')]),
     group('文字与强调', '弱文字仍是可读文字，对每层表面 ≥ 4.5:1'),
-    grid(4, [chip('text.primary', '文字 · 主', '标题、正文、输入内容', 'text'), chip('text.secondary', '文字 · 次', '说明、副标题、字段标签', 'text'), chip('text.tertiary', '文字 · 弱', '占位符、元信息', 'text'), chip('accent', '强调', '主按钮底、链接、焦点环')]),
+    grid(4, [chip('text.primary', '文字 · 主', '标题、正文、输入内容', 'text'), chip('text.secondary', '文字 · 次', '说明、副标题、字段标签', 'text'), chip('text.tertiary', '文字 · 弱', '占位符、元信息', 'text'), chip('accent', '强调', PRIMARY_OWN ? '链接、当前项、开关、焦点环' : '主按钮底、链接、焦点环')]),
     group('强调上的文字、选中与边框', '分隔线只作装饰，控件边界用控件边框'),
-    grid(4, [chip('onAccent', '强调上的文字', '主按钮的文字和图标', 'text'), chip('selection', '选中高亮', '选中行、按下的切换按钮'), chip('divider', '分隔线', '发丝线、卡片描边；不当控件边界', 'border'), strong ? leafChip(strong, '控件边框', '输入框、次按钮、开关描边，对四层表面 ≥ 3:1', 'border') : `<div class="card pad"><h4>${MISS}控件边框</h4><p>没有 semantic.color.border.strong，输入框与次按钮的边界只能借用分隔线，对比度不足 3:1。</p></div>`]),
+    grid(4, [chip('onAccent', '强调上的文字', PRIMARY_OWN ? '开关、勾选框上的图标' : '主按钮的文字和图标', 'text'), chip('selection', '选中高亮', '选中行、按下的切换按钮'), chip('divider', '分隔线', '发丝线、卡片描边；不当控件边界', 'border'), strong ? leafChip(strong, '控件边框', '输入框、次按钮、开关描边，对四层表面 ≥ 3:1', 'border') : `<div class="card pad"><h4>${MISS}控件边框</h4><p>没有 semantic.color.border.strong，输入框与次按钮的边界只能借用分隔线，对比度不足 3:1。</p></div>`]),
     group('反馈', '反馈色只表达状态，一律同时给图标或文字'),
     grid(4, [chip('feedback.success', '成功', '必须同时给图标或文字', 'text'), chip('feedback.warning', '警告', '需要留意但不阻断', 'text'), chip('feedback.error', '错误', '出错文字、图标、输入框出错边框', 'text')]),
     ...restGroups.map(g => [group(`其他 · ${g}`, `semantic.color.${g}`), grid(4, rest.filter(p => p.split('.')[2] === g).map(p => leafChip(p, p.split('.').slice(3).join('.') || g, '')))]).flat(),
@@ -467,7 +478,7 @@ function buttonsSection() {
     `    <h2>按钮</h2>`,
     `    <p class="sub">${note('buttons', '四种按钮 × 五种状态。悬停、按下、焦点由状态层统一叠加，组件里不另写状态色；需要被发现的禁用用 aria-disabled。')}</p>`,
     `<div class="grid">`,
-    `<div class="card q">${head('主按钮', '强调色底 + 强调上的文字')}<div class="dev devbar">${dv('bg', rolePath('accent'))}</div><div class="states">${stateRow(b('btn-primary'), '保存')}</div></div>`,
+    `<div class="card q">${head('主按钮', PRIMARY_OWN ? '主按钮底 + 主按钮上的文字' : '强调色底 + 强调上的文字')}<div class="dev devbar">${dv('bg', PRIMARY.fill)}</div><div class="states">${stateRow(b('btn-primary'), '保存')}</div></div>`,
     `<div class="card q">${head('次按钮', '抬升表面 + 控件边框')}<div class="states">${stateRow(b('btn-secondary'), '分享')}</div></div>`,
     `<div class="card q">${head('文字按钮', '强调色字，无底')}<div class="states">${stateRow(b('btn-text'), '查看全部')}</div></div>`,
     `<div class="card q">${head('图标按钮', '44 × 44；必须有 aria-label')}<div class="states">${stateRow(ib)}</div></div>`,
@@ -515,8 +526,8 @@ function formsSection() {
 }
 function navsSection() {
   const tab = (role, label, cur) => `<a class="state-layer focus-ring" href="#navs"${cur ? ' aria-current="page"' : ''}>${icon(role)}${label}</a>`;
-  const glass = MATERIAL.tabbar, other = TAB_TEXT === 'text.secondary' ? '次文字' : '主文字';
-  const tabUse = glass ? `${MATERIAL.tabbar.split('.').pop()} 材质压在彩色底图上；当前项选中高亮胶囊 + 主文字加粗，其他项${other}（材质上最坏对比 ${glassWorst(TAB_TEXT, glass).toFixed(2)}）。底部内边距加上安全区` : '当前项强调色 + 字重加一档；其他项弱文字色。底部内边距加上安全区';
+  const glass = MATERIAL.tabbar, other = TAB_TEXT === 'text.secondary' ? '次文字' : '主文字', current = TAB_CURRENT === 'accent' ? '强调色' : '主文字';
+  const tabUse = glass ? `${MATERIAL.tabbar.split('.').pop()} 材质压在彩色底图上；当前项选中高亮胶囊 + ${current}加粗，其他项${other}（材质上最坏对比 ${glassWorst(TAB_TEXT, glass).toFixed(2)}）。底部内边距加上安全区` : '当前项强调色 + 字重加一档；其他项弱文字色。底部内边距加上安全区';
   return [
     `    <h2>导航与列表</h2>`,
     `    <p class="sub">${note('navs', `${glass ? '标签栏当前项用选中高亮胶囊与加粗，标签页当前项用强调色下划线' : '当前项用强调色与加粗'}。列表选中用选中高亮色，不走叠加层；分组列表行间发丝线从左侧内缩。`)}</p>`,
@@ -594,8 +605,9 @@ function devSection() {
   const rows = [
     ['页面底', 'surface.default', 'bg'], ['卡片', 'surface.raised', 'bg'], ['浮层', 'surface.overlay', 'bg'], ['凹陷', 'surface.sunken', 'bg'], ['选中', 'selection', 'bg'],
     ['正文', 'text.primary', 'text'], ['次要文字', 'text.secondary', 'text'], ['弱文字', 'text.tertiary', 'text'], ['强调', 'accent', 'bg'], ['强调上的文字', 'onAccent', 'text'],
+    ...(PRIMARY_OWN ? [['主按钮底', PRIMARY.fill, 'bg'], ['主按钮上的文字', PRIMARY.text, 'text']] : []),
     ['分隔线', 'divider', 'border'], ['成功', 'feedback.success', 'text'], ['警告', 'feedback.warning', 'text'], ['错误', 'feedback.error', 'text'],
-  ].filter(r => rolePath(r[1])).map(([n, k, pfx]) => { const v = kebab(rolePath(k)); return `<tr><td>${n}</td><td><code>${v}</code></td>${TWSRC ? `<td>${twClass(v, pfx) ? `<code>${twClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}${SHSRC ? `<td>${shClass(v, pfx) ? `<code>${shClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}</tr>`; });
+  ].map(([n, k, pfx]) => [n, rolePath(k) ?? (has(k) ? k : null), pfx]).filter(r => r[1]).map(([n, p, pfx]) => { const v = kebab(p); return `<tr><td>${n}</td><td><code>${v}</code></td>${TWSRC ? `<td>${twClass(v, pfx) ? `<code>${twClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}${SHSRC ? `<td>${shClass(v, pfx) ? `<code>${shClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}</tr>`; });
   const typeRows = UI_STEPS.map(k => { const v = `--semantic-typography-${kebab(k).slice(2)}-font-size`; return `<tr><td>字阶 ${TYPE_NAME[k] ?? k}</td><td><code>--semantic-typography-${kebab(k).slice(2)}-*</code></td>${TWSRC ? `<td>${twClass(v, 'text') ? `<code>${twClass(v, 'text')}</code>` : '—'}</td>` : ''}${SHSRC ? `<td>${SHT.has(v) ? `<code>${SHT.get(v)}</code>` : '—'}</td>` : ''}</tr>`; });
   const rebuild = (cfg.rebuild ?? [`<span class="c"># 改值只改 tokens.json 或 modes/，然后重新生成派生文件与本页</span>`, `uv run --quiet python &lt;visual-system 技能目录&gt;/vendor/theme-extract/scripts/build_tokens.py ${TOK} --emit all`, `node &lt;visual-system 技能目录&gt;/scripts/specimen/render-specimen.mjs .`, `NODE_PATH=$(npm root -g) node &lt;visual-system 技能目录&gt;/scripts/specimen/check-specimen.mjs .`]).join('\n');
   return [

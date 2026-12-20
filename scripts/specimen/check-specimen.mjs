@@ -110,9 +110,12 @@ try {
     // C2 / C4: every swatch bound to a token shows that token's value in this mode
     run.swatches = await page.$$eval('[data-token]', els => els.map(e => [e.dataset.token, getComputedStyle(e).backgroundColor]));
     for (const [p, c] of run.swatches) { const v = leaf(mode, p); expect(v && sameColor(c, v), `${tag}: swatch ${p} is ${c}, token is ${v}`); }
-    const roleChecks = { 'surface.default': ['body', 'backgroundColor'], 'text.primary': ['body', 'color'], accent: ['#buttons .states .btn-primary', 'backgroundColor'], onAccent: ['#buttons .states .btn-primary', 'color'], selection: ['#navs .list button[aria-pressed="true"]', 'backgroundColor'] };
+    // a brand that names its own primary button pair keeps the accent on links and checkboxes
+    const own = cfg.components?.primaryButton;
+    const roleChecks = { 'surface.default': ['body', 'backgroundColor'], 'text.primary': ['body', 'color'], accent: own ? ['#type .link', 'color'] : ['#buttons .states .btn-primary', 'backgroundColor'], onAccent: own ? ['#forms .check.on', 'color'] : ['#buttons .states .btn-primary', 'color'], selection: ['#navs .list button[aria-pressed="true"]', 'backgroundColor'] };
     run.roles = {};
     for (const [k, [sel, prop]] of Object.entries(roleChecks)) { if (typeof ROLES[k] !== 'string') continue; const c = await page.$eval(sel, (e, p) => getComputedStyle(e)[p], prop); run.roles[k] = c; expect(sameColor(c, leaf(mode, ROLES[k])), `${tag}: ${k} on ${sel} is ${c}, token ${ROLES[k]} is ${leaf(mode, ROLES[k])}`); }
+    if (own) for (const [k, prop] of [['fill', 'backgroundColor'], ['text', 'color']]) { const c = await page.$eval('#buttons .states .btn-primary', (e, p) => getComputedStyle(e)[p], prop); run.roles[`primaryButton.${k}`] = c; expect(sameColor(c, leaf(mode, own[k])), `${tag}: primary button ${k} is ${c}, token ${own[k]} is ${leaf(mode, own[k])}`); }
     // §5.2: interface type samples against the resolved tokens, per language
     run.type = await page.$$eval('#type .sample[lang]', ps => ps.map(p => { const s = getComputedStyle(p); return { cls: [...p.classList].find(c => /^td?-/.test(c)), lang: p.lang, size: s.fontSize, lineHeight: s.lineHeight, weight: s.fontWeight, tracking: s.letterSpacing, family: s.fontFamily }; }));
     for (const t of run.type) {

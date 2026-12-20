@@ -16,7 +16,7 @@
 .link { color: var(--semantic-color-action-primary); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--semantic-radius-inner-min); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--semantic-space-within-group); min-height: 44px; padding: 0 var(--sp-6); border-radius: var(--sp-radius-control); border: 0; cursor: pointer; white-space: nowrap; text-decoration: none; font-family: var(--semantic-typography-body-strong-font-family); font-size: var(--semantic-typography-body-strong-font-size); font-weight: var(--semantic-typography-body-strong-font-weight); line-height: var(--semantic-typography-label-line-height); }
-.btn-primary { background: var(--semantic-color-action-primary); color: var(--semantic-color-text-on-action); }
+.btn-primary { background: var(--sp-primary-fill); color: var(--sp-primary-text); }
 .btn-secondary { background: var(--semantic-color-surface-raised); color: var(--semantic-color-text-primary); box-shadow: inset 0 0 0 var(--semantic-layout-hairline) var(--semantic-color-border-strong); }
 .btn-text { background: transparent; color: var(--semantic-color-action-primary); padding-inline: var(--sp-3); }
 .btn-danger { background: var(--semantic-color-surface-raised); color: var(--semantic-color-feedback-error); box-shadow: inset 0 0 0 var(--semantic-layout-hairline) var(--semantic-color-feedback-error); }
