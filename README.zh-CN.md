@@ -23,16 +23,11 @@
 
 ## 覆盖的任务
 
-| 任务 | Agent 的入口 |
-| --- | --- |
-| 新 Logo、已有方向继续、方向比较与迭代 | [Logo 流程](references/flow-logo.md) |
-| 按参考图或指定的视觉方法做 | [BD-REF-001](references/design.md#bd-ref-001) + [风格索引](libraries/styles/INDEX.md) |
-| 字标、字体搭配、中英文排版 | [BD-TYPE-001](references/assets.md#bd-type-001) + [字体索引](libraries/fonts/INDEX.md) |
-| 已有自有 Logo，只改配色或材质 | [BD-EDIT-001](references/design.md#bd-edit-001)、[BD-MATERIAL-001](references/design.md#bd-material-001) |
-| SVG/PNG 母版、favicon 与基础资产交付 | [BD-MASTER-001](references/assets.md#bd-master-001) + [交付合同](references/validation-contract.md) |
-| 品牌语言、品牌手册、辅助图形与真实物料 | [品牌系统流程](references/flow-system.md) + [应用模板库](libraries/applications/INDEX.md) |
-| 同时服务宣传物料与产品界面的设计系统 tokens、图标 | [BD-TOKEN-001](references/system.md#bd-token-001)、[BD-ICON-001](references/system.md#bd-icon-001) |
-| 开发视觉规范、tokens、字体与资产配置、组件状态 | [开发视觉交接流程](references/flow-handoff.md) + [Web 消费验证](references/handoff-web.md) |
+工作分三条路线，[SKILL.md](SKILL.md) 把每类请求对应到 Agent 先打开的那一个文件。
+
+- **品牌识别**：视觉方向研究、Logo、字标与字体搭配、可编辑母版与导出、品牌手册与物料。
+- **设计系统**：亮暗配对的色阶、profile-2 tokens、图标、按需的图表配色、组件样例页。
+- **开发交接**：组件绑定与状态、平台配置，以及项目的 `brand/BRAND.md` 入口和 `brand/` 目录布局。
 
 业务需求、页面导航、API 与产品代码不在范围内，交给对应任务处理。
 
@@ -50,7 +45,7 @@
 
 ```text
 SKILL.md                 入口：任务路由与工作规则
-references/              16 张规则卡（BD-*）、运行能力说明、流程与交付合同
+references/              17 张规则卡（BD-*）、运行能力说明、两个流程、样例页规格与交付合同
 libraries/styles/        12 类风格、152 张 AI 图（119 重绘＋33 原创）、122 源样本与3例阻碍
 libraries/fonts/         Space Grotesk、Noto Sans SC、JetBrains Mono（OFL）及一组已测搭配
 libraries/prompts/       Prompt 模式：新构思、轮廓细化、材质配色、字标、应用展示
@@ -100,7 +95,7 @@ git clone --depth 1 https://github.com/Bearisbug/visual-system.git ~/.claude/ski
 | `xmllint` | 检查时解析 SVG |
 | ImageMagick 7（`magick`） | `check.sh --deep`，以及 release 校验中的 PNG 与透明度检查 |
 | `rsvg-convert` 或浏览器 | 把 SVG 母版栅格化为 PNG；ImageMagick 内置的 SVG 渲染器会漏画描边和样式 |
-| Chromium 系浏览器 | `check-application` 逐槽测量与 1x PNG 导出（依次查找 Playwright 的 chromium-headless-shell、Chrome / Chromium、Edge）；预览模板，目检优先 Edge，不可用时记录实际浏览器 |
+| Chromium 系浏览器 | `check-application` 逐槽测量与 1x PNG 导出（依次查找 Playwright 的 chromium-headless-shell、Chrome / Chromium、Edge）；预览模板时记录实际使用的浏览器 |
 | 生图工具（可选） | 位图探索与材质研究；矢量母版直接用 SVG 构建 |
 
 ## 用法
@@ -124,11 +119,12 @@ node scripts/validate-release.mjs /abs/path/to/release/manifest.json
 node scripts/self-test.mjs --output /abs/path/to/validation-results.json
 node --test scripts/test-application-renderer.mjs
 node scripts/check-application.mjs /abs/path/to/application-output   # 没有浏览器时退出码 2（not_run）
+node scripts/build-tokens.mjs /abs/path/to/brand                     # 从 tokens.json 生成 tokens.css、适配文件与 resolved 快照
 node scripts/check-tokens.mjs /abs/path/to/brand --lint /abs/path/to/example.css
 node scripts/dataviz-preset.mjs /abs/path/to/brand --preset vivid    # 套用图表预置色板，打印每个模式的系列色 1–6 与填充色，不写文件
 node scripts/dataviz-preview.mjs --out /tmp/dataviz.html             # 把图表预置色板画成仪表盘卡片；加 tokens 目录时用该品牌的表面色
 node scripts/specimen/render-specimen.mjs /abs/path/to/brand          # 读 brand/specimen.json
-NODE_PATH=$(npm root -g) node scripts/specimen/check-specimen.mjs /abs/path/to/brand
+node scripts/specimen/check-specimen.mjs /abs/path/to/brand
 ```
 
 每条命令输出 JSON，机械检查通过时退出码为 0。通过不代表视觉质量、原创性、字体加载或许可有效性已经验证。

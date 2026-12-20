@@ -27,10 +27,10 @@
 | --- | --- |
 | 维护 Skill 资源 | `node scripts/check-skill.mjs`；Node.js 20+、`xmllint`；`--deep` 另需 ImageMagick 7 的 `magick`。`check.sh` 是 POSIX shell 包装入口；普通设计任务不要求运行此门 |
 | 正式资产 release | `node scripts/validate-release.mjs <manifest.json>`；Node.js、`xmllint`、`magick`，实际合同见 [交付校验](validation-contract.md) |
-| tokens 生成与检查 | 按 [BD-TOKEN-001](system.md#bd-token-001)调用内置 vendor 与检查器；需要 Node.js、uv 和 Python 虚拟环境。只交静态说明的任务不冒充完整 tokens 交付 |
+| tokens 生成与检查 | `node scripts/build-tokens.mjs <dir>` 与 `node scripts/check-tokens.mjs <dir>`，用法见 [BD-TOKEN-001](tokens.md#bd-token-001)；Node.js 与 uv（调用内置 vendor 生成器）。只交静态说明的任务不冒充完整 tokens 交付 |
 | 物料版面测量 | `node scripts/check-application.mjs <build-dir> [--out <dir>]`；Node.js 22+（用内置 WebSocket 驱动 CDP，不装 npm 包）与一个 Chromium 系浏览器。这是无人值守的无头测量，按 `VISUAL_SYSTEM_BROWSER` 指定的可执行文件 → Playwright 缓存里的 chromium-headless-shell → Google Chrome / Chromium → Microsoft Edge 的顺序查找，只启动一次；交互目检仍按 BD-QA-001。证据默认写入 `<build-dir>/qa/application-check.json`，绑定 build.json 与每个输出的 SHA-256，记录实际浏览器与版本，build.json 的 `validation` 保持 `not_run`。Node 低于 22 或找不到浏览器时结果为 `not_run` 并写明原因（退出码 2），版面容量记为未验证，不改用目测宣称放得下 |
 
-优先复用当前环境已提供的等效查看、渲染与浏览器能力。本机浏览器验证按 [BD-QA-001](assets.md#bd-qa-001)优先 Edge；确认不可用时选实际可用的浏览器并记录差异。浏览器工具并不统一提供 PNG 导出、字体检查或脚本执行，使用前核对接口。
+优先复用当前环境已提供的等效查看、渲染与浏览器能力。浏览器验证按 [BD-QA-001](assets.md#bd-qa-001)记录实际使用的浏览器与版本。浏览器工具并不统一提供 PNG 导出、字体检查或脚本执行，使用前核对接口。
 
 本 Skill 内的规则、库、脚本与 vendor 通过相对路径读取。提到 ui-constraints、mobile-ui-constraints、theme-extract、style-templates 或 code-video 表示职责边界：有相应技能时按其入口承接；没有时写明交付对象和验收要求，由当前可用工作流承接，不伪称加载了不存在的技能。执行本包已有 tokens 生成器不需要另装 theme-extract；维护 vendor 时遵循维护规则。
 

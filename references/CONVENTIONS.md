@@ -4,12 +4,13 @@
 
 ## 文件与唯一出处
 
-- `SKILL.md`：适用范围与阶段路由，不复制规则正文。
+- `SKILL.md`：适用范围与按交付物的路由表，不复制规则正文。
 - `00-catalog.md`：每卡一行，ID、触发和唯一文件锚点。
 - `runtime.md`：按产物选择运行能力与跨 Agent 接续。
-- `design.md`：输入、来源、构思、反馈与材质；`assets.md`：字体、母版、导出与交付；`system.md`：品牌语言、设计系统 token、图标与应用；`handoff.md`：开发视觉交接。
-- `flow-*.md`：顺序流程，通过 ID 引用规则，不另定义同一要求。
-- `specimen-spec.md`：外部的标准组件样例页规格，完整深度的 tokens 须满足它；规则卡引用它，不在其中定义规则。
+- `direction.md`：输入、来源、构思、反馈与材质；`assets.md`：字体、母版、导出与交付；`brand-language.md`：品牌语言与物料应用；`scales.md`：色阶；`tokens.md`：设计系统 token 与图标；`handoff.md`：开发视觉交接与 `brand/` 落位。
+- `token-details.md`、`token-charts.md`：BD-TOKEN-001 按需读取的实施细节，只写做法，不另定义规则卡。
+- `flow-*.md`：顺序流程（Logo、品牌语言与物料），通过 ID 引用规则，不另定义同一要求。单卡已写明步骤的任务不另建流程文件。
+- `specimen-spec.md`：组件样例页与渲染器配置规格；规则卡引用它，不在其中定义规则。
 - `validation-contract.md`：机械数据合同；`libraries/`：按各库索引定义的资源数据。
 - `vendor/<上游>/`：上游原样副本，`SOURCE.json` 登记提交号与逐文件 SHA-256；只能整体替换为上游新提交，不在本仓修改。
 

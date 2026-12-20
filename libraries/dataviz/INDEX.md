@@ -1,6 +1,6 @@
 # 图表系列色预置色板
 
-图表系列色 `semantic.color.dataViz.series.1…6` 与填充色 `semantic.color.dataViz.seriesFill.1…6` 从这里的四套色板选一套，不从品牌色派生。规则在 [BD-TOKEN-001](../../references/system.md#bd-token-001) 第 8 步，机读数据在 [presets.json](presets.json)。每套有 6 个系列色和 2 个备用色，每色三个值：
+图表系列色 `semantic.color.dataViz.series.1…6` 与填充色 `semantic.color.dataViz.seriesFill.1…6` 从这里的四套色板选一套，不从品牌色派生。规则在 [图表配色](../../references/token-charts.md)，机读数据在 [presets.json](presets.json)。每套有 6 个系列色和 2 个备用色，每色三个值：
 
 | 值 | 写进 | 用在 |
 | --- | --- | --- |
@@ -26,7 +26,7 @@
 
 品牌把某个色相留给专门用途（例如未读角标的红色）时，套用时加 `--avoid <色相>`，脚本会指出靠近这个色相的系列号；这时换备用色或换一套，或者让那一号系列不出现在该用途旁边。
 
-选定的色板写进 dataViz 组的 `$description` 和 DESIGN.md。
+选定的色板写进 dataViz 组的 `$description`，用法限制写进 `BRAND.md`。
 
 ## 色值
 
@@ -98,4 +98,4 @@
 | 柔和 | 8.7 / 6.6 / 12.5 | 8.2 / 9.4 / 10.0 |
 | 粉彩 | 8.7 / 11.4 / 12.2 | 8.6 / 10.3 / 10.7 |
 
-对四层表面 3:1 和离反馈色的距离取决于品牌的表面色和反馈色，由 `node <skill>/scripts/dataviz-preset.mjs <tokens 目录> --preset <id>` 按本品牌核对：某号的系列色在任一模式没过亮度带、彩度下限或 3:1，或填充色没过填充档的门时，换成第一个能过且换后整组仍过区分度的备用色；两个备用色都不行时脚本退出码为 1，这时换一套色板，或在 DESIGN.md 记下缺口并问用户。离反馈色 ΔE < 15 只报警告。
+对四层表面 3:1 和离反馈色的距离取决于品牌的表面色和反馈色，由 `node <skill>/scripts/dataviz-preset.mjs <tokens 目录> --preset <id>` 按本品牌核对：某号的系列色在任一模式没过亮度带、彩度下限或 3:1，或填充色没过填充档的门时，换成第一个能过且换后整组仍过区分度的备用色；两个备用色都不行时脚本退出码为 1，这时换一套色板，或在 BRAND.md 记下缺口并问用户。离反馈色 ΔE < 15 只报警告。

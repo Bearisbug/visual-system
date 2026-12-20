@@ -498,8 +498,7 @@ try {
   testSkill('skill-local-path-in-binary-skipped','PASS', (_,dir) => write(dir,'libraries/styles/fixture/metadata.bin',Buffer.concat([Buffer.from([0,1,2]),Buffer.from(homePath)])));
 
   const example = path.join(here, '..', 'vendor', 'theme-extract', 'references', 'profile2-example');
-  const generator = path.join(here, '..', 'vendor', 'theme-extract', 'scripts', 'build_tokens.py');
-  const generate = dir => run('uv', ['run','--quiet','python',generator,dir,'--emit','all'], { timeout: 120000 });
+  const generate = dir => { const { exit_code, report } = invoke('build-tokens.mjs', [dir]); assert(exit_code === 0, 'FIXTURE', JSON.stringify(report.errors)); };
   const editTokens = (dir, fn) => { const file=path.join(dir,'tokens.json'), j=JSON.parse(fs.readFileSync(file,'utf8')); fn(j); write(dir,'tokens.json',j); };
   // The example keeps the specimen spec's reference opacities (hover 0.08, pressed 0.10), which fail
   // STATE_DISTINCT; token fixtures start from a copy whose hover/pressed pass every gate in both modes.
@@ -514,9 +513,35 @@ try {
     results.push({ case:name, expected, actual:report.result, detected_codes:codes, pass: expected === 'PASS' ? exit_code === 0 && report.result === 'PASS' : exit_code === 1 && codes.includes(expected) });
   }
   testTokens('tokens-full-example','PASS');
+  testTokens('tokens-paired-steps-missing-mode','SCALE_COVERAGE', dir => {
+    editTokens(dir, j => { j.semantic.color.scale = { ink: { 60: { $value: '{primitive.color.neutral.300}' } } }; });
+    generate(dir);
+  });
+  testTokens('tokens-link-low-contrast','CONTRAST_FAIL', dir => {
+    editTokens(dir, j => { j.semantic.color.text.link = { $value: '{primitive.color.neutral.300}' }; });
+    generate(dir);
+  });
+  // A link that passes 4.5:1 on every surface but drops below it once the pressed layer is painted.
+  testTokens('tokens-link-state-layer-low-contrast','CONTRAST_FAIL', dir => {
+    editTokens(dir, j => { j.primitive.color.link = { light: { $value: '#4A68AE' }, dark: { $value: '#AFC6F7' } }; j.semantic.color.text.link = { $value: '{primitive.color.link.light}' }; });
+    const file = path.join(dir, 'modes', 'dark.json'), d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    d.semantic.color.text.link = { $value: '{primitive.color.link.dark}' }; write(path.join(dir, 'modes'), 'dark.json', d);
+    generate(dir);
+  });
+  testTokens('tokens-bad-binding','COMPONENT_PATH', dir => { write(dir,'specimen.json', JSON.stringify({components:{link:'semantic.color.missing'}})); });
   testTokens('tokens-hand-edited-css','GENERATED_STALE', dir => fs.appendFileSync(path.join(dir,'tokens.css'),'.x{color:red}\n'));
   testTokens('tokens-dark-snapshot-missing','GENERATED_MISSING', dir => fs.unlinkSync(path.join(dir,'tokens.resolved.dark.json')));
-  testTokens('tokens-design-frontmatter-edited','GENERATED_STALE', dir => { const f=path.join(dir,'DESIGN.md'); fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/primary: "#[0-9A-F]+"/,'primary: "#000000"')); });
+  {
+    // build-tokens writes only generated files and removes the ones the current tokens no longer produce.
+    const dir = path.join(temp, 'tokens-build-owns-generated');
+    seed(dir);
+    write(dir, 'tokens.resolved.ghost.json', '{}\n');
+    write(dir, 'BRAND.md', '# Entry\n');
+    const { exit_code, report } = invoke('build-tokens.mjs', [dir]);
+    const pass = exit_code === 0 && report.removed.includes('tokens.resolved.ghost.json') && report.written.includes('tokens.css') &&
+      !fs.existsSync(path.join(dir, 'DESIGN.md')) && fs.readFileSync(path.join(dir, 'BRAND.md'), 'utf8') === '# Entry\n';
+    results.push({ case:'tokens-build-owns-generated', expected:'PASS: generated files written, stale snapshot removed, entry untouched, no DESIGN.md', actual:report.result, detected_codes:report.errors.map(error => error.code), pass });
+  }
   testTokens('tokens-category-undeclared','GENERATOR_FAILED', dir => editTokens(dir, j => delete j.meta.categories.motion));
   testTokens('tokens-contrast-below-threshold','CONTRAST_FAIL', dir => { editTokens(dir, j => { j.semantic.color.text.tertiary.$value='{primitive.color.neutral.300}'; }); generate(dir); });
   testTokens('tokens-leftover-snapshot','GENERATED_UNEXPECTED', dir => fs.copyFileSync(path.join(dir,'tokens.resolved.dark.json'),path.join(dir,'tokens.resolved.sepia.json')));
@@ -592,7 +617,7 @@ try {
     const pass = !report.errors.some(error => error.message.includes('feedback.')) && report.warnings.some(w => w.startsWith('light: dataViz.series.4 is') && w.includes('feedback.error'));
     results.push({ case:'tokens-dataviz-near-feedback', expected:'warning only: series 4 within deltaE 15 of feedback.error', actual:report.result, detected_codes:report.errors.map(error => error.code), pass, exit_code });
   }
-  // Writes a fitted set the way BD-TOKEN-001 step 8 does: light series and fills from the preset, dark series from
+  // Writes a fitted set the way token-charts.md does: light series and fills from the preset, dark series from
   // its dark values, dark fills pointing at the dark series primitives, and a light fill equal to a dark series
   // color pointing at that primitive (the generator rejects duplicate primitive hexes).
   const applySet = (dir, { light, dark }) => {
@@ -757,7 +782,7 @@ try {
   testBrandJson('brand-json-from-tokens','PASS', undefined, b => b.schema_version === 2 && b.colors.paper === '#F7F7F8' && b.colors.brand === '#3E5BD8' && stack(b,'heading') === '["Space Grotesk","Noto Sans SC","sans-serif"]' && b.type.fonts.length === 2 && b.type.heading_weight === 600 && b.type.heading_tracking_em === -0.0125 && b.type.heading_line_height === 1.15 && b.generated_from.colors.paper === 'semantic.color.surface.background');
   testBrandJson('brand-json-dark-mode','PASS', m => { m.mode = 'dark'; }, b => b.colors.paper === '#18181B' && b.generated_from.mode === 'dark');
   // Chinese material: the zh override puts Noto Sans SC first; the range-limited Latin face moves ahead of it
-  // (BD-TOKEN-001 step 6), and the zh line height of the body step (1.75) reaches brand.json.
+  // (token-details.md), and the zh line height of the body step (1.75) reaches brand.json.
   testBrandJson('brand-json-chinese-override','PASS', m => { m.language = 'zh-CN'; m.type.body = 'semantic.typography.body'; m.type.fonts[0].unicode_range = 'U+0000-00B6, U+00B8-00FF, U+2000-2013, U+2015-2017, U+201A-201B, U+201E-2025, U+2027-206F'; },
     b => ['heading','body','label'].every(role => stack(b,role) === '["Space Grotesk","Noto Sans SC","sans-serif"]') && b.type.body_line_height === 1.75 && b.type.heading_tracking_em === 0 && b.generated_from.language_override === 'zh');
   testBrandJson('brand-json-ignores-stale-snapshot','PASS', undefined, b => b.colors.brand === '#123456', dir => { const f=path.join(dir,'tokens.json'), j=JSON.parse(fs.readFileSync(f,'utf8')); j.primitive.color.brand.accent.$value='#123456'; write(dir,'tokens.json',j); });

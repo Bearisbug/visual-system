@@ -1,6 +1,6 @@
 # 品牌应用模板
 
-用品牌项目的最终资产、字体和颜色生成可编辑数字物料。先按 [品牌系统与应用流程](../../references/flow-system.md)确定本次用途，再按 [数据合同](contract.md)准备输入。
+用品牌项目的最终资产、字体和颜色生成可编辑数字物料。先按 [品牌语言与物料流程](../../references/flow-system.md)确定本次用途，再按 [数据合同](contract.md)准备输入。
 
 | 模板 | 用途与信息顺序 | 默认画布 | 编辑源 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ node /absolute/skill/libraries/applications/render.mjs \
 node /absolute/skill/scripts/check-application.mjs /absolute/project/output
 ```
 
-它需要 Node.js 22+ 与一个 Chromium 系浏览器，证据写入 `output/qa/`，合同见 [浏览器测量](contract.md#浏览器测量)。[render.mjs](render.mjs)只生成文件，`build.json` 的视觉/浏览器状态始终是 `not_run`。实际验收按 [BD-APPLICATION-001](../../references/system.md#bd-application-001)与 [BD-QA-001](../../references/assets.md#bd-qa-001)记录。
+它需要 Node.js 22+ 与一个 Chromium 系浏览器，证据写入 `output/qa/`，合同见 [浏览器测量](contract.md#浏览器测量)。[render.mjs](render.mjs)只生成文件，`build.json` 的视觉/浏览器状态始终是 `not_run`。实际验收按 [BD-APPLICATION-001](../../references/brand-language.md#bd-application-001)与 [BD-QA-001](../../references/assets.md#bd-qa-001)记录。
 
 ## 维护
 

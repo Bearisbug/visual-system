@@ -5,26 +5,43 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const USAGE = `Usage: NODE_PATH=$(npm root -g) node <visual-system>/scripts/specimen/check-specimen.mjs BRAND_DIR [--config FILE] [--out DIR] [--dpr N]
+import { parseColor } from '../lib/color.mjs';
+import { bindings, ramps } from '../lib/bindings.mjs';
+import { readConfig } from './config.mjs';
+
+const USAGE = `Usage: node <visual-system>/scripts/specimen/check-specimen.mjs BRAND_DIR [--config FILE] [--out DIR] [--dpr N]
 Opens the page written by render-specimen.mjs (the config's "out") in Playwright's headless Chromium (no channel; one
 browser for the whole run) and writes DIR/specimen-check.json plus per-section screenshots <section>-<width>-<mode>[-n].png
-(DIR defaults to the config's "qa", else qa/specimen; N is the device pixel ratio, default 1). Needs a global Playwright (npm i -g playwright) and
-npx playwright install --only-shell chromium. Exit code 0 pass, 1 fail, 2 usage or no browser.`;
+(DIR defaults to the config's "qa", else qa/specimen; N is the device pixel ratio, default 1). Needs Playwright (resolved from NODE_PATH, else from the
+pnpm global directory: pnpm add -g playwright) and its chromium-headless-shell (playwright install --only-shell chromium). Exit code 0 pass, 1 fail, 2 usage or no browser.`;
 const argv = process.argv.slice(2);
 if (!argv.length || argv[0].startsWith('--')) { console.log(USAGE); process.exit(argv.includes('--help') ? 0 : 2); }
 const opt = (name, d) => { const i = argv.indexOf(name); return i < 0 ? d : argv[i + 1]; };
 const ROOT = path.resolve(argv[0]);
 const CFG_PATH = path.resolve(ROOT, opt('--config', 'specimen.json'));
-const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
+const cfg = readConfig(ROOT, opt('--config'));
 const OUT_HTML = cfg.out ?? 'examples/specimen.html';
 const QA = opt('--out', cfg.qa ?? 'qa/specimen');
 const TOK = cfg.tokens ?? '.';
 const DPR = Number(opt('--dpr', 1));
 const at = rel => path.resolve(ROOT, rel);
+// pnpm 10+ keeps each global package in its own directory under `pnpm root -g`, so NODE_PATH=$(pnpm root -g) does not
+// resolve it; fall back to the newest global install that contains playwright.
+const loadPlaywright = () => {
+  try { return createRequire(import.meta.url)('playwright'); } catch {}
+  const root = spawnSync('pnpm', ['root', '-g'], { encoding: 'utf8' }).stdout?.trim();
+  const found = (root && fs.existsSync(root) ? fs.readdirSync(root) : [])
+    .map(d => path.join(root, d, 'node_modules', 'playwright', 'package.json'))
+    .filter(f => fs.existsSync(f))
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  return found.length ? createRequire(found[0])('playwright') : null;
+};
 let chromium;
-try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.error('check-specimen: Playwright not found; install it globally and run with NODE_PATH=$(npm root -g)'); process.exit(2); }
+({ chromium } = loadPlaywright() ?? {});
+if (!chromium) { console.error('check-specimen: Playwright not found; install it with pnpm add -g playwright'); process.exit(2); }
 
 const SRC = JSON.parse(fs.readFileSync(at(path.join(TOK, 'tokens.json'))));
 // same mode layout as render-specimen.mjs: the default mode is tokens.resolved.json
@@ -34,11 +51,13 @@ const modeFile = m => path.join(TOK, `tokens.resolved.${m}.json`);
 for (const m of ['light', 'dark']) if (m !== BASE && fs.existsSync(at(modeFile(m)))) R[m] = JSON.parse(fs.readFileSync(at(modeFile(m))));
 const ROLES = SRC.meta?.roles ?? {};
 const leaf = (mode, p) => p.split('.').reduce((n, k) => n?.[k], R[mode])?.$value;
-const rgb = hex => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1; return a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${+a.toFixed(3)})`; };
-const sameColor = (css, hex) => { const want = rgb(hex); if (css === want) return true; const n = s => s.match(/[\d.]+/g)?.map(Number) ?? []; const a = n(css), b = n(want); return a.length >= 3 && a.slice(0, 3).every((x, i) => Math.abs(x - b[i]) <= 1) && Math.abs((a[3] ?? 1) - (b[3] ?? 1)) < 0.01; };
+const sameColor = (css, value) => {
+  const a = parseColor(css), b = parseColor(value);
+  return a && b && ['r', 'g', 'b'].every(k => Math.abs(a[k] - b[k]) <= 1) && Math.abs(a.a - b.a) < 0.01;
+};
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const relOut = f => path.relative(ROOT, f).split(path.sep).join('/');
-const INPUTS = [OUT_HTML, path.join(path.dirname(OUT_HTML), 'specimen-doc.css'), path.join(TOK, 'tokens.css'), path.join(TOK, 'tokens.resolved.json'), ...Object.keys(R).filter(m => m !== BASE).map(modeFile), cfg.stateLayer, cfg.fonts, path.relative(ROOT, CFG_PATH)].filter(Boolean).map(p => path.normalize(p).split(path.sep).join('/'));
+const INPUTS = [OUT_HTML, path.join(path.dirname(OUT_HTML), 'specimen-doc.css'), path.join(TOK, 'tokens.css'), path.join(TOK, 'tokens.resolved.json'), ...Object.keys(R).filter(m => m !== BASE).map(modeFile), cfg.stateLayer, cfg.fonts, fs.existsSync(CFG_PATH) && path.relative(ROOT, CFG_PATH)].filter(Boolean).map(p => path.normalize(p).split(path.sep).join('/'));
 
 // C1 / C8 over the sample layer: the <style id="sample-layer"> block, plus inline styles on sample elements (read in the
 // browser below). Inline styles on cards, stages and captions are document layout and are not checked.
@@ -97,6 +116,18 @@ try {
     run.sections = boxes.map(b => `${b.id}:${b.h}`);
     for (const b of boxes) for (let y = 0, i = 1; y < b.h; y += 8000, i++)
       await page.screenshot({ path: at(path.join(QA, `${b.id}-${tag}${b.h > 8000 ? `-${i}` : ''}.png`)), fullPage: true, animations: 'disabled', clip: { x: 0, y: b.y + y, width, height: Math.min(8000, b.h - y) } });
+    const navigation = await page.evaluate(() => {
+      const main = [...document.querySelectorAll('main > section[id]')].map(e=>e.id);
+      const opts = [...document.querySelectorAll('#jump option')].map(e=>e.value).filter(Boolean);
+      const invalid = [...document.querySelectorAll('.topnav a, .hero .cta a')].filter(e=>!document.getElementById(e.hash.slice(1)));
+      return {complete: main.join() === opts.join(), invalid: invalid.length,
+        visible: ['#jump', '#devtoggle', ...document.querySelectorAll('#mode button')].every(t => {
+          const r = (typeof t === 'string' ? document.querySelector(t) : t).getBoundingClientRect();
+          return r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+        })};
+    });
+    expect(navigation.complete && !navigation.invalid && navigation.visible, tag + ': broken page navigation ' + JSON.stringify(navigation));
+    run.navigation = navigation;
     run.backdropOutside = await glassOutside(page, GLASS_OK);
     expect(run.backdropOutside.length === 0, `${tag}: C8 backdrop-filter outside material samples and registered floating components: ${run.backdropOutside}`);
     run.overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -110,12 +141,18 @@ try {
     // C2 / C4: every swatch bound to a token shows that token's value in this mode
     run.swatches = await page.$$eval('[data-token]', els => els.map(e => [e.dataset.token, getComputedStyle(e).backgroundColor]));
     for (const [p, c] of run.swatches) { const v = leaf(mode, p); expect(v && sameColor(c, v), `${tag}: swatch ${p} is ${c}, token is ${v}`); }
-    // a brand that names its own primary button pair keeps the accent on links and checkboxes
-    const own = cfg.components?.primaryButton;
-    const roleChecks = { 'surface.default': ['body', 'backgroundColor'], 'text.primary': ['body', 'color'], accent: own ? ['#type .link', 'color'] : ['#buttons .states .btn-primary', 'backgroundColor'], onAccent: own ? ['#forms .check.on', 'color'] : ['#buttons .states .btn-primary', 'color'], selection: ['#navs .list button[aria-pressed="true"]', 'backgroundColor'] };
+    const stepCount = ramps(SRC, cfg.scales).reduce((n, g) => n + g.steps.length, 0);
+    const cells = await page.$$eval('.scale .swatch i', list => list.map(el => [el.dataset.path, el.dataset.mode, getComputedStyle(el, '::after').backgroundColor]));
+    expect(cells.length === stepCount * modes.length, tag + ': incomplete paired scales');
+    for (const [p, m, c] of cells) expect(sameColor(c, leaf(m, p)), tag + ': wrong ' + m + ' value for ' + p);
+    run.scaleCells = cells.length;
+    const { pair: own, link } = bindings(SRC, cfg.components);
+    const roleChecks = { 'surface.default': ['body', 'backgroundColor'], 'text.primary': ['body', 'color'], accent: ['#forms .check.on', 'backgroundColor'], onAccent: ['#forms .check.on', 'color'], selection: ['#navs .list button[aria-pressed="true"]', 'backgroundColor'] };
     run.roles = {};
     for (const [k, [sel, prop]] of Object.entries(roleChecks)) { if (typeof ROLES[k] !== 'string') continue; const c = await page.$eval(sel, (e, p) => getComputedStyle(e)[p], prop); run.roles[k] = c; expect(sameColor(c, leaf(mode, ROLES[k])), `${tag}: ${k} on ${sel} is ${c}, token ${ROLES[k]} is ${leaf(mode, ROLES[k])}`); }
-    if (own) for (const [k, prop] of [['fill', 'backgroundColor'], ['text', 'color']]) { const c = await page.$eval('#buttons .states .btn-primary', (e, p) => getComputedStyle(e)[p], prop); run.roles[`primaryButton.${k}`] = c; expect(sameColor(c, leaf(mode, own[k])), `${tag}: primary button ${k} is ${c}, token ${own[k]} is ${leaf(mode, own[k])}`); }
+    run.roles.link = await page.$eval('#type .link', e => getComputedStyle(e).color);
+    expect(sameColor(run.roles.link, leaf(mode, link)), tag + ': link does not use ' + link);
+    for (const [k, prop] of [['fill', 'backgroundColor'], ['text', 'color']]) { const c = await page.$eval('#buttons .states .btn-primary', (e, p) => getComputedStyle(e)[p], prop); run.roles[`primaryButton.${k}`] = c; expect(sameColor(c, leaf(mode, own[k])), `${tag}: primary button ${k} is ${c}, token ${own[k]} is ${leaf(mode, own[k])}`); }
     // §5.2: interface type samples against the resolved tokens, per language
     run.type = await page.$$eval('#type .sample[lang]', ps => ps.map(p => { const s = getComputedStyle(p); return { cls: [...p.classList].find(c => /^td?-/.test(c)), lang: p.lang, size: s.fontSize, lineHeight: s.lineHeight, weight: s.fontWeight, tracking: s.letterSpacing, family: s.fontFamily }; }));
     for (const t of run.type) {
@@ -166,12 +203,12 @@ try {
       run.tabOrder = [];
       for (let i = 0; i < 16; i++) {
         await page.keyboard.press('Tab');
-        run.tabOrder.push(await page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e.closest('.is-field') || e); return `${e.tagName} ${(e.textContent || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)} | ${s.outlineStyle} ${s.outlineWidth}`; }));
+        run.tabOrder.push(await page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e.closest('.is-field, .chapter-picker') || e); return `${e.tagName} ${(e.textContent || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)} | ${s.outlineStyle} ${s.outlineWidth}`; }));
       }
       expect(run.tabOrder.every(t => /\| solid \d/.test(t)), `${tag}: a tab stop has no visible outline`);
       run.icons = await page.$$eval('.icon-sizes svg', s => s.map(e => Math.round(e.getBoundingClientRect().width)));
       const iconSizes = Object.keys(R[mode].semantic?.icon?.size ?? {}).filter(k => !k.startsWith('$')).map(k => R[mode].semantic.icon.size[k].$value).sort((a, b) => a - b);
-      expect(run.icons.join() === iconSizes.join(), `${tag}: icon sizes ${run.icons}, tokens ${iconSizes}`);
+      if (await page.locator('#icons').count()) expect(run.icons.join() === iconSizes.join(), `${tag}: icon sizes ${run.icons}, tokens ${iconSizes}`);
       // §4.17: WCAG 1.4.12 text spacing must not make a section overflow sideways; the 390 run stands in for 200 % zoom
       run.stress = await page.evaluate(() => {
         const st = document.createElement('style'); st.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';

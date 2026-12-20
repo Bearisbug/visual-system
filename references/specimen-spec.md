@@ -1,6 +1,6 @@
-# 标准组件样例页（Specimen）规格 · v1.5
+# 标准组件样例页（Specimen）规格 · v1.6
 
-visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性渲染器与验收脚本（§8）：品牌目录写一份 `specimen.json`，运行渲染器生成样例页，再运行验收脚本出截图与检查报告。执行者不手搭样例页。
+visual-system 自带确定性渲染器与验收脚本（§8）：在品牌目录运行渲染器生成样例页（`specimen.json` 可省略），再运行验收脚本出截图与检查报告，按 §5 逐节评审。改了 tokens、片段或配置就重新生成，执行者不手搭样例页。只要一张查色表时用 [BD-TOKEN-001](tokens.md#bd-token-001)里的 `--compact`。
 
 ## 1. 定义
 
@@ -53,7 +53,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ## 4. 章节
 
-页面分六组，顺序固定；括号里是元素 `id`。各节内容见 4.1–4.22。
+页面按下表的组序排列，括号里是元素 `id`，各节内容见 4.1–4.22。页面与目录只放有内容的组，组号按实际出现的顺序连续编号；图标、材质与图表只在有对应输入时出现。必需角色缺失时，在其余各节里照常标出。
 
 | 组 | 节 |
 | --- | --- |
@@ -88,7 +88,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 - 按 §2 的角色逐个列出：token 名 + 计算值。
 - 对比度：每个前景角色对全部表面 token 逐一计算，半透明色先与底色合成。阈值：正文 4.5，大字、图标、控件边界 3.0（WCAG 1.4.3 / 1.4.11）。不达标的标红。
-- 亮暗两套并排（C4 唯一例外）。
+- [色阶](scales.md#bd-scale-001)与对比度矩阵亮暗两套并排（C4 唯一例外），保留原有档位、基色与透明度。
 
 ### 4.4 间距
 
@@ -161,7 +161,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 - 分类色板（`dataViz.series`，shadcn 适配取前 5 色为 `--chart-1..5`）、顺序色（`dataViz.sequential`）、发散色（`dataViz.diverging`）；分类色逐色对四层表面 ≥ 3:1。
 - 色板之外画真实图表：折线（系列 1–3，线尾直接标注）、分组柱状（1–3）、面积（1–2）、散点（只用 1–3）、环形（1–4）。网格线、坐标轴、轨道没有 token 时借用分隔线、弱文字与凹陷表面，并标「缺」。
-- 默认必做；token 把 `dataViz` 声明为 notApplicable 时只留节标题并标「不适用」。
+- 只在 tokens 提供 `dataViz` 系列时渲染本节。
 
 ### 4.15 本系统不用
 
@@ -184,7 +184,7 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ### 4.19 品牌基础
 
-品牌片段提供，渲染器只负责外框与占位符（§8.2）。片段缺失时整节标「缺」，品牌声明不适用时标「不适用」。
+品牌片段提供，渲染器只负责外框与占位符（§8.2）。没配置或声明不适用的片段不出现在页面里；片段声明缺失时照写缺失状态与理由。
 
 - 品牌概述：定位、视觉隐喻、主张，以及从「本系统不用」归纳的设计原则。
 - 标志：横向组合、竖向组合、符号，浅底、深底、图片上；全部色版；安全区与最小尺寸；错误用法（拉伸、旋转、改颜色关系、浅底版放深底、整体描边、加效果）各一张，标明「仅作说明」。
@@ -252,31 +252,32 @@ visual-system 按本规格交付 tokens（BD-TOKEN-001），并自带确定性�
 
 ### 8.1 命令
 
-在品牌目录（产品仓的 `brand/`，或独立品牌仓的根目录）执行：
+在品牌目录（产品仓的 `brand/`，或独立品牌仓的根目录）执行，目录里要有生成好的 profile-2 文件与共用状态层（附录 A）；渲染与验收用同一组输入，交付前补齐缺失的必需输入：
 
 ```sh
 node <visual-system 技能目录>/scripts/specimen/render-specimen.mjs .
-NODE_PATH=$(npm root -g) node <visual-system 技能目录>/scripts/specimen/check-specimen.mjs .
+node <visual-system 技能目录>/scripts/specimen/check-specimen.mjs .
 ```
 
-渲染器只用 Node.js 内置模块，写出 `out`（默认 `examples/specimen.html`）与同目录的 `specimen-doc.css`。验收脚本需要全局 Playwright（`npm i -g playwright`）与它的 `chromium-headless-shell`（`npx playwright install --only-shell chromium`），整次运行只起一个浏览器，写出 `qa/specimen/specimen-check.json` 与按节截图 `<节 id>-<宽度>-<模式>.png`，失败时退出码 1。`--config` 换配置文件，验收脚本另有 `--out` 换证据目录、`--dpr` 换像素比。改 tokens、片段或配置后两条命令都要重跑。
+渲染器只用 Node.js 内置模块，写出 `out`（默认 `examples/specimen.html`）与同目录的 `specimen-doc.css`。验收脚本需要 Playwright（`pnpm add -g playwright`；脚本先按 `NODE_PATH`、再到 pnpm 全局目录查找）与它的 `chromium-headless-shell`（`playwright install --only-shell chromium`），整次运行只起一个浏览器，写出 `qa/specimen/specimen-check.json` 与按节截图 `<节 id>-<宽度>-<模式>.png`，失败时退出码 1。`--config` 换配置文件，验收脚本另有 `--out` 换证据目录、`--dpr` 换像素比。改 tokens、片段或配置后两条命令都要重跑。
 
 ### 8.2 specimen.json
 
-路径都相对品牌目录。片段与 `hero`、`notes`、`uses` 里的字符串按 HTML 原样插入，可用占位符：`{{src:路径}}`（从输出页到该文件的相对地址）、`{{inline:路径}}`（内联 SVG，供 `currentColor`）、`{{size:路径}}`（文件大小）、`{{hex:token 路径}}`（默认模式 resolved 快照里的色值）/ `{{hex-light:token 路径}}` / `{{hex-dark:token 路径}}`（指定模式的色值）、`{{icon-count}}`。片段里直接写的相对路径以输出页所在目录为基准。
+配置文件可省略，用来写项目已有的组件绑定、已批准的品牌内容和自定义路径；只加载可信的本地 HTML 与资源。路径都相对品牌目录。片段与 `hero`、`notes`、`uses` 里的字符串按 HTML 原样插入，可用占位符：`{{src:路径}}`（从输出页到该文件的相对地址）、`{{inline:路径}}`（内联 SVG，供 `currentColor`）、`{{size:路径}}`（文件大小）、`{{hex:token 路径}}`（默认模式 resolved 快照里的色值）/ `{{hex-light:token 路径}}` / `{{hex-dark:token 路径}}`（指定模式的色值）、`{{icon-count}}`。片段里直接写的相对路径以输出页所在目录为基准。
 
 | 字段 | 必填 | 含义 |
 | --- | --- | --- |
-| `brand`、`version`、`lang` | `brand` | 品牌名、版本号（顶栏徽标）、页面语言，默认 `zh-CN` |
+| `brand`、`version`、`lang` | 否 | 品牌名（默认取 `meta.app`）、版本号（顶栏徽标）、页面语言（默认 `zh-CN`） |
 | `out` | 否 | 输出页，默认 `examples/specimen.html` |
 | `tokens` | 否 | `tokens.json`、`tokens.css`、resolved 快照与适配文件所在目录，默认品牌目录本身。默认模式取 `meta.defaultMode`（缺省 light），它的快照是 `tokens.resolved.json`、写在 tokens.css 的 `:root`，另一模式读 `tokens.resolved.<模式>.json` 与 `[data-theme="<模式>"]`；页面先显示默认模式，模式切换里它排第一 |
-| `stateLayer`、`fonts` | 是 | 状态层 CSS 与字体入口 |
-| `icons`、`favicon` | 是 | 图标目录（逐个 SVG）与网页图标 |
-| `logo` | 是 | `symbol`、`symbolReverse`、`symbolSmall`、`symbolSmallReverse`、`wordmark`、`wordmarkReverse`、`lockup`、`lockupReverse`；顶栏、登录与空状态用。可选 `topbar`：`height`（顶栏字标高度，px）、`symbol: false`（顶栏只放字标）、`wordmark` / `wordmarkReverse`（顶栏另用的字标） |
+| `stateLayer`、`fonts` | 否 | 状态层 CSS 与字体入口，默认取品牌目录的 `state-layer.css`（必须存在）与 `fonts/fonts.css`（有则用） |
+| `icons`、`favicon` | 否 | 图标目录（逐个 SVG，默认 `assets/icons`，有则用）与网页图标 |
+| `logo` | 否 | `symbol`、`symbolReverse`、`symbolSmall`、`symbolSmallReverse`、`wordmark`、`wordmarkReverse`、`lockup`、`lockupReverse`；顶栏、登录与空状态用。可选 `topbar`：`height`（顶栏字标高度，px）、`symbol: false`（顶栏只放字标）、`wordmark` / `wordmarkReverse`（顶栏另用的字标） |
 | `hero` | 否 | `eyebrow`、`title`、`titleLang`、`tagline`、`lead`、`facts`（`[[粗体, 说明], …]`，默认按 tokens 统计）、`panel`（首屏右栏底色的 token 路径，默认强调色）、`panelImage` |
 | `doc` | 否 | `fonts.zh / en / display`：文档层字体的 token 路径，默认正文与首个展示字阶的字体族；`stages`：`{名称: token 路径}`，生成 `.stage.<名称>` 底色供片段使用 |
-| `components` | 否 | `radius.control / card / sheet`：控件、卡片、底部弹层的圆角 token，默认按值取最接近 10、16 的一档与最大一档；`badge.fill / text`：徽标底色与字色，默认选中高亮与主文字；`primaryButton.fill / text`：主按钮底色与字色，默认强调与强调上的文字；主按钮底色太浅、不能兼作链接文字时（例如亮黄）单独指定，强调色仍管链接、开关、勾选与焦点环，颜色节与对比度矩阵各加一行主按钮；`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射；`material`：`{浮层: 材质 token 路径}`，浮层取 `appbar`、`tabbar`、`sheet`、`menu`、`toast`，路径指向 `semantic.material.<名称>`，需要 `meta.categories.material` 为 present。连续圆角不在这里配置，渲染器读 tokens 的 `cornerStyle` |
-| `sections` | 01 组与 `downloads` 是 | `{节 id: 片段路径}`，节 id 为 `brand`、`logo`、`app-icon`、`brand-color`、`brand-type`、`motif`、`voice`、`product`、`apps`、`downloads`，另可给 `dev`（接在生成的接入节之后）；值也可以是 `{"status": "notApplicable", "reason": "…"}`。片段从 `<h2>` 开始写，节眉由渲染器加 |
+| `scales` | 否 | 把一个已有的数字 semantic 色组登记为色阶，如 `{"ink":"semantic.color.ink"}`；`semantic.color.scale` 下的色组（[BD-SCALE-001](scales.md#bd-scale-001)）自动识别 |
+| `components` | 否 | 用已有 token 路径写组件绑定：`primaryButton.fill / text`、`link`、`controlHeight`、`controlInline`、`fieldInline`、`radius.control / card / sheet`、`badge.fill / text`。显式绑定优先；默认主按钮取 `action.prominent` / `text.onProminent`（存在时），否则强调与强调上的文字；链接依次取 `text.link`、`action.link`、强调；控件圆角依次取 `radius.control`、`radius.md`、最接近 10 px 的一档；徽标默认选中高亮与主文字。主按钮底色太浅、不能兼作链接文字时（例如亮黄）单独指定，颜色节与对比度矩阵各加一行主按钮。`icons`：`{用途: 图标名}`，覆盖内置的用途到图标名映射；`material`：`{浮层: 材质 token 路径}`，浮层取 `appbar`、`tabbar`、`sheet`、`menu`、`toast`，路径指向 `semantic.material.<名称>`，需要 `meta.categories.material` 为 present。连续圆角不在这里配置，渲染器读 tokens 的 `cornerStyle`。`check-tokens` 读同一份绑定 |
+| `sections` | 否 | `{节 id: 片段路径}`，节 id 为 `brand`、`logo`、`app-icon`、`brand-color`、`brand-type`、`motif`、`voice`、`product`、`apps`、`downloads`，另可给 `dev`（接在生成的接入节之后）；值也可以是 `{"status": "notApplicable", "reason": "…"}`。片段从 `<h2>` 开始写，节眉由渲染器加 |
 | `sampleCss` | 否 | 品牌自有样本的 CSS，追加进样本层，同样受 C1、C8 约束。品牌片段里自画的材质元素加 `data-material` 属性；连续圆角写 `corner-shape: var(--sp-corner)`，半径乘 `var(--sp-corner-scale, 1)`；两个变量只在支持 `corner-shape` 且 tokens 声明了连续圆角时有值，缩放不写回退值 1 时，不支持的浏览器里整条圆角声明失效 |
 | `notes` | 否 | `{节 id: 导语}`，替换生成节的默认导语 |
 | `uses` | 否 | `{token 路径: 用途}`，替换卡片下的用途说明 |

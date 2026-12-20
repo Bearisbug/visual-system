@@ -6,7 +6,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const USAGE = `Usage: node <visual-system>/scripts/specimen/render-specimen.mjs BRAND_DIR [--config FILE]
+import { parseColor } from '../lib/color.mjs';
+import { bindings, ramps, checkRamp } from '../lib/bindings.mjs';
+import { foundations, scaleSection, scaleStyles } from './foundations.mjs';
+import { readConfig } from './config.mjs';
+
+const USAGE = `Usage: node <visual-system>/scripts/specimen/render-specimen.mjs BRAND_DIR [--config FILE] [--compact]
+Default: the review gallery with live controls. --compact explicitly requests a color and metrics lookup.
 BRAND_DIR is the brand root (a product repo's brand/, or a brand repo). FILE defaults to BRAND_DIR/specimen.json;
 paths inside it are relative to BRAND_DIR. Writes the page to the config's "out" (default examples/specimen.html)
 and specimen-doc.css next to it. Exit code 0 written, 1 input error, 2 usage.`;
@@ -19,10 +25,9 @@ const die = m => { console.error(`render-specimen: ${m}`); process.exit(1); };
 const at = rel => path.resolve(ROOT, rel);
 const exists = rel => rel && fs.existsSync(at(rel));
 const read = rel => { if (!exists(rel)) die(`missing file ${rel}`); return fs.readFileSync(at(rel), 'utf8'); };
-const CFG_PATH = path.resolve(ROOT, opt('--config', 'specimen.json'));
-if (!fs.existsSync(CFG_PATH)) die(`missing config ${CFG_PATH}`);
-const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
-const OUT = cfg.out ?? 'examples/specimen.html';
+const compact = argv.includes('--compact');
+const cfg = readConfig(ROOT, opt('--config'));
+const OUT = compact ? 'examples/foundations.html' : cfg.out ?? 'examples/specimen.html';
 const TOK = cfg.tokens ?? '.';
 const tok = f => path.join(TOK, f);
 const rel = p => path.relative(path.dirname(at(OUT)), at(p)).split(path.sep).join('/');
@@ -54,6 +59,23 @@ const RV = k => rolePath(k) ? V(rolePath(k)) : null;
 const roleStatus = k => typeof ROLES[k] === 'object' ? ROLES[k] : rolePath(k) ? { status: 'present' } : { status: 'missing', reason: 'meta.roles 没有这个角色' };
 const catStatus = k => CATS[k]?.status ?? 'missing';
 
+const component = bindings(SRC, cfg.components);
+const groups = ramps(SRC, cfg.scales);
+const modes = ['light', 'dark'].filter(m => R[m]);
+for (const m of modes) {
+  const override = m === BASE || !groups.length ? null : JSON.parse(read(tok('modes/' + m + '.json')));
+  for (const group of groups) checkRamp(group, R[m], override);
+}
+const foundationContext = { base: BASE, component, modes, val, role: rolePath, kebab, kids };
+if (compact) {
+  const html = foundations(foundationContext, groups, CSS, cfg.brand ?? META.app ?? '界面');
+  fs.mkdirSync(path.dirname(at(OUT)), { recursive: true });
+  fs.writeFileSync(at(OUT), html);
+  console.log(OUT, modes.join('/'), groups.map(g => g.name + ' × ' + g.steps.length).join(', '));
+  process.exit(0);
+}
+
+if (!cfg.stateLayer || !exists(cfg.stateLayer)) die('The gallery needs state-layer.css or components’ state styles at specimen.json → stateLayer (specimen-spec.md Appendix A).');
 // ---- small helpers ----
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MISS = '<span class="miss">缺</span>', NA = '<span class="na">不适用</span>';
@@ -66,7 +88,11 @@ const fmt = n => Number.isInteger(n) ? String(n) : String(+n.toFixed(3));
 const size = rp => { const n = fs.statSync(at(rp)).size; return n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 ** 2).toFixed(1)} MB`; };
 
 // WCAG contrast with alpha composited over the page surface
-const rgba = h => { const x = h.replace('#', ''); const s = x.length === 3 ? x.split('').map(c => c + c).join('') + 'ff' : x.length === 6 ? x + 'ff' : x; return [0, 2, 4, 6].map(i => parseInt(s.slice(i, i + 2), 16) / 255); };
+const rgba = value => {
+  const c = parseColor(value);
+  if (!c) die('invalid hex or RGB color: ' + value);
+  return [c.r / 255, c.g / 255, c.b / 255, c.a];
+};
 const over = (fg, bg) => { const [r, g, b, a] = rgba(fg), [R0, G0, B0] = bg; return [r * a + R0 * (1 - a), g * a + G0 * (1 - a), b * a + B0 * (1 - a)]; };
 const lum = c => { const f = x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
 const contrast = (fg, bg, mode) => {
@@ -127,7 +153,7 @@ const nearest = (list, px) => list.reduce((b, x) => Math.abs(x.v - px) < Math.ab
 const radii = kids('semantic.radius').filter(k => !['pill', 'innerMin'].includes(k)).map(k => ({ k, v: val(`semantic.radius.${k}`) })).filter(x => typeof x.v === 'number').sort((a, b) => a.v - b.v);
 if (!radii.length) die('tokens have no semantic.radius steps besides pill and innerMin');
 const RADIUS = {
-  control: cfg.components?.radius?.control ?? `semantic.radius.${nearest(radii, 10).k}`,
+  control: component.radius ?? `semantic.radius.${nearest(radii, 10).k}`,
   card: cfg.components?.radius?.card ?? `semantic.radius.${nearest(radii, 16).k}`,
   sheet: cfg.components?.radius?.sheet ?? `semantic.radius.${radii.at(-1).k}`,
 };
@@ -147,10 +173,9 @@ for (const [k, p] of Object.entries(MATERIAL)) {
 if (Object.keys(MATERIAL).length && catStatus('material') !== 'present') die('components.material needs meta.categories.material present');
 const glassFilter = p => ['blur', 'saturate', 'brightness'].filter(f => has(`${p}.${f}`)).map(f => `${f}(${V(`${p}.${f}`)})`).join(' ') || 'none';
 const BADGE = cfg.components?.badge ?? { fill: rolePath('selection'), text: rolePath('text.primary') };
-// the primary button takes the accent unless the brand names its own pair: a fill too light for link text (a bright yellow)
-// fills the button while the accent keeps links, switches and the focus ring
-const PRIMARY_OWN = !!cfg.components?.primaryButton;
-const PRIMARY = cfg.components?.primaryButton ?? { fill: rolePath('accent'), text: rolePath('onAccent') };
+const PRIMARY = component.pair;
+const PRIMARY_OWN = PRIMARY.fill !== rolePath('accent') || PRIMARY.text !== rolePath('onAccent');
+const LINK = component.link;
 const SCRIM = ['semantic.color.scrim', 'semantic.color.surface.scrim'].find(has) ?? null;
 // without a scrim token the dark stand-in has to darken too: the dark primary text is light
 const scrimFor = m => m === 'dark' ? `color-mix(in srgb, ${RV('surface.sunken')} 72%, transparent)` : `color-mix(in srgb, ${RV('text.primary')} 40%, transparent)`;
@@ -159,6 +184,10 @@ const aliasCss = [
   ...Object.entries({ 1: 4, 2: 8, 3: 12, 4: 16, 6: 24 }).map(([n, px]) => `  --sp-${n}: ${V(`primitive.dimension.space.${nearest(spaces, px).k}`)};`),
   `  --sp-radius-control: ${V(RADIUS.control)};`, `  --sp-radius-card: ${V(RADIUS.card)};`, `  --sp-radius-sheet: ${V(RADIUS.sheet)};`,
   `  --sp-badge-fill: ${V(BADGE.fill)};`, `  --sp-badge-text: ${V(BADGE.text)};`,
+  `  --sp-link: ${V(LINK)};`,
+  `  --sp-control-height: ${component.height ? V(component.height) : '44px'};`,
+  `  --sp-control-inline: ${component.padding ? V(component.padding) : 'var(--sp-6)'};`,
+  `  --sp-field-inline: ${component.field ? V(component.field) : 'var(--sp-3)'};`,
   `  --sp-primary-fill: ${V(PRIMARY.fill)};`, `  --sp-primary-text: ${V(PRIMARY.text)};`,
   `  --sp-scrim: ${SCRIM ? V(SCRIM) : scrimFor(BASE)};`,
   '}',
@@ -242,22 +271,29 @@ const SECTION_CFG = cfg.sections ?? {};
 const fragment = (id, title) => {
   const s = SECTION_CFG[id];
   if (typeof s === 'string') return fillFragment(read(s), s);
-  if (s?.status === 'notApplicable') return `<h2>${title}</h2><p class="sub">${NA}${s.reason ?? ''}</p>`;
+  if (!s || s.status === 'notApplicable') return '';
   return `<h2>${title}</h2><p class="sub">${MISS}${s?.reason ?? `specimen.json 的 sections.${id} 没有提供本节`}</p>`;
 };
 const T = s => s == null ? s : fillFragment(String(s), 'specimen.json');
 const note = (id, fallback) => cfg.notes?.[id] != null ? T(cfg.notes[id]) : fallback;
-const use = (p, fallback = '') => cfg.uses?.[p] != null ? T(cfg.uses[p]) : desc(p) ? esc(desc(p)) : fallback;
+const use = (p, fallback = '') => cfg.uses?.[p] != null ? T(cfg.uses[p]) : fallback || esc(desc(p) ?? '');
 
 // ---- page skeleton ----
-const GROUPS = { brand: '01 — 品牌基础', base: '02 — 基础', comp: '03 — 组件', page: '04 — 页面模式', apps: '05 — 物料', dev: '06 — 开发参考' };
-const section = (id, g, body, tag) => `  <section id="${id}">\n    <p class="eyebrow">${GROUPS[g]}${tag ? ` · ${tag}` : ''}</p>\n${body}\n  </section>`;
+const GROUPS = { brand: '品牌', base: '基础', comp: '组件', page: '页面', apps: '物料', dev: '开发' };
+const chapters = new Map();
+const section = (id, g, body, tag) => {
+  if (!body) return '';
+  if (!chapters.has(g)) chapters.set(g, []);
+  const heading = body.match(/<h2\b[^>]*>(.*?)<\/h2>/s)?.[1].replace(/<[^>]*>/g, '') || id;
+  chapters.get(g).push({ id, heading });
+  return `  <section id="${id}">\n    <p class="eyebrow">${String(chapters.size).padStart(2,'0')} — ${GROUPS[g]}${tag ? ` · ${tag}` : ''}</p>\n${body}\n  </section>`;
+};
 const SERIES = catStatus('dataViz') === 'present' ? kids('semantic.color.dataViz.series').length : 0;
 const series = n => SERIES >= n ? V(`semantic.color.dataViz.series.${n}`) : RV('accent');
 // colour blocks and large type behind a glass sample, so the blur and tint have something to work on
 const behind = () => `<div class="behind" aria-hidden="true"><div style="background:${series(1)}"></div><span class="bd-text" lang="en">Aa Bb Cc 永</span><div style="background:${series(3)}"></div></div>`;
 const FILL = SERIES > 0 && kids('semantic.color.dataViz.seriesFill').length > 0;
-const brand = cfg.brand ?? 'Brand';
+const brand = cfg.brand ?? META.app ?? '设计系统';
 const logo = cfg.logo ?? {};
 const img = (p, attrs) => p ? `<img src="${esc(rel(p))}" ${attrs}>` : '';
 const themed = (light, dark, attrs) => dark ? img(light, `class="theme-light-only" ${attrs}`) + img(dark, `class="theme-dark-only" ${attrs}`) : img(light, attrs);
@@ -278,14 +314,15 @@ function colorSection() {
   const covered = new Set(Object.values(ROLES).filter(x => typeof x === 'string'));
   const strong = has('semantic.color.border.strong') ? 'semantic.color.border.strong' : null;
   if (strong) covered.add(strong);
-  const rest = leaves('semantic.color').filter(p => !covered.has(p) && !p.startsWith('semantic.color.dataViz.') && /^#/.test(String(val(p))));
+  const rest = leaves('semantic.color').filter(p => !covered.has(p) && !p.startsWith('semantic.color.dataViz.') && !groups.some(g => p.startsWith(g.path + '.')) && parseColor(val(p)));
   const restGroups = [...new Set(rest.map(p => p.split('.')[2]))];
   // contrast matrix: each foreground role against the four surfaces, every mode side by side
   const surfaces = ['surface.sunken', 'surface.default', 'surface.raised', 'surface.overlay'].filter(rolePath);
   const fgs = [['text.primary', 4.5], ['text.secondary', 4.5], ['text.tertiary', 4.5], ['accent', 4.5], ['feedback.success', 4.5], ['feedback.warning', 4.5], ['feedback.error', 4.5]].filter(([k]) => rolePath(k));
+  if (LINK !== rolePath('accent')) fgs.push(['@link', 4.5]);
   if (strong) fgs.push(['@strong', 3]);
-  const fgPath = k => k === '@strong' ? strong : rolePath(k);
-  const fgName = k => k === '@strong' ? '控件边框' : ROLE_NAME[k];
+  const fgPath = k => k === '@link' ? LINK : k === '@strong' ? strong : rolePath(k);
+  const fgName = k => k === '@link' ? '正文链接' : k === '@strong' ? '控件边框' : ROLE_NAME[k];
   const rows = fgs.map(([k, min]) => `<tr><td>${fgName(k)} <span style="color:var(--semantic-color-text-tertiary)">≥ ${min}</span></td>${MODES.map(m => surfaces.map(s => { const r = contrast(val(fgPath(k), m), val(rolePath(s), m), m); return `<td class="${r < min ? 'bad' : ''}">${r.toFixed(2)}</td>`; }).join('')).join('')}</tr>`).join('');
   const onAcc = rolePath('onAccent') && rolePath('accent') ? `<tr><td>强调上的文字 / 强调 <span style="color:var(--semantic-color-text-tertiary)">≥ 4.5</span></td>${MODES.map(m => { const r = contrast(val(rolePath('onAccent'), m), val(rolePath('accent'), m), m); return `<td class="${r < 4.5 ? 'bad' : ''}" colspan="${surfaces.length}">${r.toFixed(2)}</td>`; }).join('')}</tr>` : '';
   const onPrimary = PRIMARY_OWN ? `<tr><td>主按钮文字 / 主按钮底 <span style="color:var(--semantic-color-text-tertiary)">≥ 4.5</span></td>${MODES.map(m => { const r = contrast(val(PRIMARY.text, m), val(PRIMARY.fill, m), m); return `<td class="${r < 4.5 ? 'bad' : ''}" colspan="${surfaces.length}">${r.toFixed(2)}</td>`; }).join('')}</tr>` : '';
@@ -298,10 +335,11 @@ function colorSection() {
   return [
     `    <h2>颜色</h2>`,
     `    <p class="sub">${note('color', '按用途命名，不按色相命名。组件只引用语义色，切换深色时值随之替换，名字不变。卡片下的计算值随当前模式更新；对比度矩阵亮暗并排，低于阈值的标红。')}</p>`,
+    scaleSection(groups, foundationContext),
     group('表面', '浅色由凹陷到浮层逐层区分；暗色层级越高越亮'),
     grid(4, [chip('surface.sunken', '凹陷', '输入框底、凹陷区、分段控件轨道'), chip('surface.default', '页面', '页面底'), chip('surface.raised', '抬升', '卡片、列表、次按钮'), chip('surface.overlay', '浮层', '菜单、弹层、对话框、提示条')]),
     group('文字与强调', '弱文字仍是可读文字，对每层表面 ≥ 4.5:1'),
-    grid(4, [chip('text.primary', '文字 · 主', '标题、正文、输入内容', 'text'), chip('text.secondary', '文字 · 次', '说明、副标题、字段标签', 'text'), chip('text.tertiary', '文字 · 弱', '占位符、元信息', 'text'), chip('accent', '强调', PRIMARY_OWN ? '链接、当前项、开关、焦点环' : '主按钮底、链接、焦点环')]),
+    grid(4, [chip('text.primary', '文字 · 主', '标题、正文、输入内容', 'text'), chip('text.secondary', '文字 · 次', '说明、副标题、字段标签', 'text'), chip('text.tertiary', '文字 · 弱', '占位符、元信息', 'text'), chip('accent', '强调', PRIMARY_OWN ? '当前项、开关' : '主按钮底、开关')]),
     group('强调上的文字、选中与边框', '分隔线只作装饰，控件边界用控件边框'),
     grid(4, [chip('onAccent', '强调上的文字', PRIMARY_OWN ? '开关、勾选框上的图标' : '主按钮的文字和图标', 'text'), chip('selection', '选中高亮', '选中行、按下的切换按钮'), chip('divider', '分隔线', '发丝线、卡片描边；不当控件边界', 'border'), strong ? leafChip(strong, '控件边框', '输入框、次按钮、开关描边，对四层表面 ≥ 3:1', 'border') : `<div class="card pad"><h4>${MISS}控件边框</h4><p>没有 semantic.color.border.strong，输入框与次按钮的边界只能借用分隔线，对比度不足 3:1。</p></div>`]),
     group('反馈', '反馈色只表达状态，一律同时给图标或文字'),
@@ -337,7 +375,7 @@ function typeSection() {
       `<div class="card q"><div class="stage plain" style="flex-direction:column;align-items:flex-start;gap:20px"><p class="body prose-sample" lang="en" style="color:var(--semantic-color-text-primary)">${enPara}</p><h4 class="h2" lang="zh-CN" style="text-wrap:balance;max-width:16em">两行标题用 text-wrap: balance 让两行长度接近</h4><table class="body" style="font-variant-numeric:tabular-nums;color:var(--semantic-color-text-primary)"><tr><td>本月</td><td style="text-align:right;padding-left:32px">1,280.00</td></tr><tr><td>上月</td><td style="text-align:right;padding-left:32px">96.50</td></tr><tr><td>合计</td><td style="text-align:right;padding-left:32px">1,376.50</td></tr></table></div>${cap({ name: '西文行宽 · 平衡折行 · 等宽数字', use: '西文 65–75ch；数字列 tabular-nums 右对齐' })}</div>`,
     ]),
     group('正文行内元素', '链接三态、行内代码、按键、高亮、强调、选中与插入符'),
-    `<div class="card q"><div class="stage plain" style="flex-direction:column;align-items:flex-start;gap:14px;padding:28px"><p class="inline-sample">链接：<a class="link state-layer focus-ring" href="#type">默认</a>　<a class="link state-layer focus-ring is-hover" href="#type">悬停</a>　<a class="link state-layer focus-ring is-focus" href="#type">焦点</a></p><p class="inline-sample">运行 <code>npm run build</code>，按 <kbd>⌘</kbd> <kbd>K</kbd> 打开搜索；<mark>高亮的词</mark>用选中色；<strong>加粗强调</strong>；中文不用斜体，用<span class="dot">着重号</span>。</p><p class="inline-sample">拖选这一行文字查看 ::selection；输入框里的插入符用强调色：<input aria-label="插入符示例" value="光标在这里" style="all:revert;font:inherit;color:inherit;background:transparent;border:0;caret-color:var(--semantic-color-action-primary)"></p></div>${cap({ name: '行内元素', use: '链接用强调色加下划线；行内代码与按键用凹陷表面；高亮与选中用选中高亮色' })}</div>`,
+    `<div class="card q"><div class="stage plain" style="flex-direction:column;align-items:flex-start;gap:14px;padding:28px"><p class="inline-sample">链接：<a class="link state-layer focus-ring" href="#type">默认</a>　<a class="link state-layer focus-ring is-hover" href="#type">悬停</a>　<a class="link state-layer focus-ring is-focus" href="#type">焦点</a></p><p class="inline-sample">运行 <code>npm run build</code>，按 <kbd>⌘</kbd> <kbd>K</kbd> 打开搜索；<mark>高亮的词</mark>用选中色；<strong>加粗强调</strong>；中文不用斜体，用<span class="dot">着重号</span>。</p><p class="inline-sample">拖选这一行文字查看 ::selection；输入框里的插入符用强调色：<input class="focus-ring" aria-label="插入符示例" value="光标在这里" style="max-width:100%;font:inherit;color:inherit;background:transparent;border:0;caret-color:var(--semantic-color-action-primary)"></p></div>${cap({ name: '行内元素', use: '链接常显下划线。行内代码与按键使用凹陷表面，高亮与选中共用选中色。' })}</div>`,
   ].filter(Boolean).join('\n');
 }
 
@@ -456,10 +494,10 @@ function chartsSection() {
     `    <p class="sub">${note('charts', '系列色按编号顺序取用，两条数据用 1、2，三条用 1–3，不跳号挑色；系列色不当文字颜色。散点、气泡、小倍数这类任意两个系列都可能挨在一起的图最多用系列 1–3；折线、柱状图用到 4 个及以上时在线尾或数据点旁直接标注系列名。')}${FILL ? '柱、扇区、色块这类填充标记用填充色 seriesFill，外加 1 px 系列色描边；折线、点和轮廓用系列色。色卡上部是填充色，下沿是系列色。' : ''}</p>`,
     grid(6, chips, ' style="margin-bottom:16px"'),
     `<div class="grid g2">`,
-    `<div class="card"><div class="stage plain" style="padding:28px"><svg id="line-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="折线图：三个区域十二周的数值"></svg></div>${cap({ name: '折线 · 系列 1–3', val: '线宽 2 · 线尾直接标注', use: borrowed ? `${MISS}网格线借用分隔线色，坐标轴文字借用弱文字色` : '' })}</div>`,
-    `<div class="card"><div class="stage plain" style="padding:28px"><svg id="bar-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="柱状图：三个系列六天的数值"></svg></div>${cap({ name: '分组柱状 · 系列 1–3', val: `柱宽 14 · 柱间 4${FILL ? ' · 填充色加 1 px 系列色描边' : ''}` })}</div>`,
-    `<div class="card"><div class="stage plain" style="padding:28px"><svg id="area-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="面积图：两个系列十二周的累计值"></svg></div>${cap({ name: '面积 · 系列 1–2', val: '填充 24% · 描边 2' })}</div>`,
-    `<div class="card"><div class="stage plain" style="padding:28px"><svg id="scatter" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="散点图：三组样本的次数与数值"></svg></div>${cap({ name: '散点 · 只用系列 1–3', val: '点径 8 · 描边 2 页面色' })}</div>`,
+    `<div class="card"><div class="stage plain plot"><svg id="line-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="折线图：三个区域十二周的数值"></svg></div>${cap({ name: '折线 · 系列 1–3', val: '线宽 2 · 线尾直接标注', use: borrowed ? `${MISS}网格线借用分隔线色，坐标轴文字借用弱文字色` : '' })}</div>`,
+    `<div class="card"><div class="stage plain plot"><svg id="bar-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="柱状图：三个系列六天的数值"></svg></div>${cap({ name: '分组柱状 · 系列 1–3', val: `柱宽 14 · 柱间 4${FILL ? ' · 填充色加 1 px 系列色描边' : ''}` })}</div>`,
+    `<div class="card"><div class="stage plain plot"><svg id="area-chart" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="面积图：两个系列十二周的累计值"></svg></div>${cap({ name: '面积 · 系列 1–2', val: '填充 24% · 描边 2' })}</div>`,
+    `<div class="card"><div class="stage plain plot"><svg id="scatter" viewBox="0 0 520 260" style="width:100%" role="img" aria-label="散点图：三组样本的次数与数值"></svg></div>${cap({ name: '散点 · 只用系列 1–3', val: '点径 8 · 描边 2 页面色' })}</div>`,
     `<div class="card"><div class="stage plain" style="padding:28px;gap:40px;flex-wrap:wrap"><svg id="donut" viewBox="0 0 200 200" style="width:180px" role="img" aria-label="环形图：四类来源占比"></svg><div id="donut-legend" class="q" style="display:flex;flex-direction:column;gap:10px;font-size:13px"></div></div>${cap({ name: `环形 · 系列 1–${Math.min(4, SERIES)}`, val: `环宽 28${FILL ? ' · 填充色加 1 px 系列色描边' : ''}`, use: borrowed ? `${MISS}轨道借用凹陷表面` : '' })}</div>`,
     ramps.length ? `<div class="card"><div class="stage plain" style="flex-direction:column;align-items:stretch;gap:20px;padding:36px 28px">${ramps.join('')}</div>${cap({ name: '顺序与发散', val: '热力图用顺序色；高于或低于基准的值用发散色', dev: '--semantic-color-data-viz-sequential-&lt;n&gt; / -diverging-&lt;n&gt;' })}</div>` : '',
     `</div>`,
@@ -473,7 +511,7 @@ function buttonsSection() {
   const noti = iconName('notification') ? 'notification' : iconName('settings') ? 'settings' : 'add';
   const ib = (s, d) => `<button class="btn btn-icon state-layer focus-ring${s}"${d} aria-label="通知">${icon(noti)}</button>`;
   const dv = (k, p) => [twClass(kebab(p), k) ? `Tailwind ${twClass(kebab(p), k)}` : '', shClass(kebab(p), k) ? `shadcn ${shClass(kebab(p), k)}` : ''].filter(Boolean).join(' · ');
-  const sizes = has('semantic.size.control.md') || kids('semantic.size').length;
+  const sizes = component.height || has('semantic.size.control.md') || kids('semantic.size').length;
   return [
     `    <h2>按钮</h2>`,
     `    <p class="sub">${note('buttons', '四种按钮 × 五种状态。悬停、按下、焦点由状态层统一叠加，组件里不另写状态色；需要被发现的禁用用 aria-disabled。')}</p>`,
@@ -504,8 +542,8 @@ function formsSection() {
 <div><label class="lbl" for="f6">备注</label><textarea id="f6" class="area" placeholder="多行输入"></textarea></div>
 </div></div></div>`,
     `<div class="card q">${head('开关、复选与单选', '开关 48 × 28')}<div class="stage plain" style="padding:28px 24px 32px;align-items:flex-start"><div class="stack" style="gap:18px">
-<div class="opt" style="justify-content:space-between"><span>接收通知</span><span class="switch on"></span></div>
-<div class="opt" style="justify-content:space-between"><span>自动备份</span><span class="switch"></span></div>
+<button class="opt live-switch focus-ring" role="switch" aria-checked="true" type="button">接收通知<span class="switch on" aria-hidden="true"></span></button>
+<button class="opt live-switch focus-ring" role="switch" aria-checked="false" type="button">自动备份<span class="switch" aria-hidden="true"></span></button>
 <div class="opt" style="justify-content:space-between;opacity:var(--semantic-state-disabled-opacity)"><span>离线模式（不可用）</span><span class="switch"></span></div>
 <div style="height:1px;background:var(--semantic-color-border-subtle)"></div>
 <div class="opt"><span class="check on">${icon('check')}</span>已选</div>
@@ -516,9 +554,9 @@ function formsSection() {
 <div class="opt"><span class="radio on"></span>按月</div>
 <div class="opt"><span class="radio"></span>按年</div>
 </div></div></div>`,
-    `<div class="card q">${head('分段控件', '凹陷轨道 + 抬升滑块')}<div class="dev devbar">当前项标 aria-pressed；超过 4 个选项改用列表或选择器</div><div class="stage plain" style="flex-direction:column;gap:20px;padding:40px 24px">
-<div class="seg"><button class="on" aria-pressed="true">列表</button><button aria-pressed="false">网格</button></div>
-<div class="seg"><button aria-pressed="false">日</button><button aria-pressed="false">周</button><button class="on" aria-pressed="true">月</button><button aria-pressed="false">年</button></div>
+    `<div class="card q">${head('分段控件', '凹陷轨道 + 抬升滑块')}<div class="dev devbar">当前项标 aria-pressed；超过 4 个选项改用列表或选择器</div><div class="stage plain" style="flex-direction:column;justify-content:flex-start;gap:20px;padding:28px 24px">
+<div class="seg"><button class="on focus-ring" aria-pressed="true">列表</button><button class="focus-ring" aria-pressed="false">网格</button></div>
+<div class="seg"><button class="focus-ring" aria-pressed="false">日</button><button class="focus-ring" aria-pressed="false">周</button><button class="on focus-ring" aria-pressed="true">月</button><button class="focus-ring" aria-pressed="false">年</button></div>
 <div class="seg" style="opacity:var(--semantic-state-disabled-opacity)"><button aria-pressed="true" class="on" disabled>禁用</button><button aria-pressed="false" disabled>不可选</button></div>
 </div></div>`,
     `</div>`,
@@ -533,13 +571,13 @@ function navsSection() {
     `    <p class="sub">${note('navs', `${glass ? '标签栏当前项用选中高亮胶囊与加粗，标签页当前项用强调色下划线' : '当前项用强调色与加粗'}。列表选中用选中高亮色，不走叠加层；分组列表行间发丝线从左侧内缩。`)}</p>`,
     `<div class="grid g2">`,
     `<div class="card q">${head('标签栏', '每项最小高 52')}<div class="stage${glass ? ' has-behind' : ''}" style="align-items:flex-end;padding:40px 0 0">${glass ? behind() : ''}<nav class="tabbar" style="width:100%" aria-label="主导航">${tab('home', '首页', true)}${tab('search', '发现')}${tab('notification', '消息')}${tab('user', '我的')}</nav></div>${cap({ name: '当前项 · 其他项', use: tabUse })}</div>`,
-    `<div class="card q">${head('标签页', '下划线指示当前项')}<div class="stage plain" style="padding:40px 24px"><nav class="tabs" aria-label="标签页"><a class="state-layer focus-ring" href="#navs" aria-current="page">概览</a><a class="state-layer focus-ring" href="#navs">成员</a><a class="state-layer focus-ring is-hover" href="#navs">账单</a><a class="state-layer focus-ring" href="#navs">设置</a></nav></div>${cap({ name: '当前 · 悬停 · 默认', use: '第 3 项悬停；当前项文字主色 + 强调色下划线' })}</div>`,
+    `<div class="card q">${head('标签页', '下划线指示当前项')}<div class="stage plain" style="padding:40px 24px"><nav class="tabs" aria-label="标签页"><a class="state-layer focus-ring" href="#navs" aria-current="page">概览</a><a class="state-layer focus-ring" href="#navs">成员</a><a class="state-layer focus-ring" href="#navs">账单</a><a class="state-layer focus-ring" href="#navs">设置</a></nav></div>${cap({ name: '标签页切换', use: '点击切换当前项，强调色下划线随选项移动。' })}</div>`,
     `<div class="card q">${head('列表', '选中行用选中高亮')}<div class="stage plain" style="padding:24px 16px"><div class="list">
 <button class="state-layer focus-ring" aria-pressed="false">项目一<span class="v">3 项${icon('next', 'ic sm')}</span></button>
 <button class="state-layer focus-ring" aria-pressed="true">项目二<span class="v">12 项${icon('check', 'ic sm')}</span></button>
-<button class="state-layer focus-ring is-hover" aria-pressed="false">项目三<span class="v">5 项${icon('next', 'ic sm')}</span></button>
+<button class="state-layer focus-ring" aria-pressed="false">项目三<span class="v">5 项${icon('next', 'ic sm')}</span></button>
 <button class="state-layer focus-ring" aria-pressed="false">项目四<span class="v">8 项${icon('next', 'ic sm')}</span></button>
-</div></div>${cap({ name: '选中 · 悬停 · 默认', use: '第 2 行选中（同时给对勾），第 3 行悬停' })}</div>`,
+</div></div>${cap({ name: '单选列表', use: '点击任意一行，查看选中背景与字重的变化。' })}</div>`,
     `<div class="card q">${head('分组列表', '发丝线内缩')}<div class="stage plain" style="padding:24px 16px;align-items:stretch"><div class="glist" style="width:100%">
 <div><span>语言</span><span class="v">简体中文${icon('next', 'ic sm')}</span></div>
 <div><span>时区</span><span class="v">UTC+8${icon('next', 'ic sm')}</span></div>
@@ -605,11 +643,12 @@ function devSection() {
   const rows = [
     ['页面底', 'surface.default', 'bg'], ['卡片', 'surface.raised', 'bg'], ['浮层', 'surface.overlay', 'bg'], ['凹陷', 'surface.sunken', 'bg'], ['选中', 'selection', 'bg'],
     ['正文', 'text.primary', 'text'], ['次要文字', 'text.secondary', 'text'], ['弱文字', 'text.tertiary', 'text'], ['强调', 'accent', 'bg'], ['强调上的文字', 'onAccent', 'text'],
+    ['正文链接', LINK, 'text'],
     ...(PRIMARY_OWN ? [['主按钮底', PRIMARY.fill, 'bg'], ['主按钮上的文字', PRIMARY.text, 'text']] : []),
     ['分隔线', 'divider', 'border'], ['成功', 'feedback.success', 'text'], ['警告', 'feedback.warning', 'text'], ['错误', 'feedback.error', 'text'],
   ].map(([n, k, pfx]) => [n, rolePath(k) ?? (has(k) ? k : null), pfx]).filter(r => r[1]).map(([n, p, pfx]) => { const v = kebab(p); return `<tr><td>${n}</td><td><code>${v}</code></td>${TWSRC ? `<td>${twClass(v, pfx) ? `<code>${twClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}${SHSRC ? `<td>${shClass(v, pfx) ? `<code>${shClass(v, pfx)}</code>` : `<code>${pfx}-(${v})</code>`}</td>` : ''}</tr>`; });
   const typeRows = UI_STEPS.map(k => { const v = `--semantic-typography-${kebab(k).slice(2)}-font-size`; return `<tr><td>字阶 ${TYPE_NAME[k] ?? k}</td><td><code>--semantic-typography-${kebab(k).slice(2)}-*</code></td>${TWSRC ? `<td>${twClass(v, 'text') ? `<code>${twClass(v, 'text')}</code>` : '—'}</td>` : ''}${SHSRC ? `<td>${SHT.has(v) ? `<code>${SHT.get(v)}</code>` : '—'}</td>` : ''}</tr>`; });
-  const rebuild = (cfg.rebuild ?? [`<span class="c"># 改值只改 tokens.json 或 modes/，然后重新生成派生文件与本页</span>`, `uv run --quiet python &lt;visual-system 技能目录&gt;/vendor/theme-extract/scripts/build_tokens.py ${TOK} --emit all`, `node &lt;visual-system 技能目录&gt;/scripts/specimen/render-specimen.mjs .`, `NODE_PATH=$(npm root -g) node &lt;visual-system 技能目录&gt;/scripts/specimen/check-specimen.mjs .`]).join('\n');
+  const rebuild = (cfg.rebuild ?? [`<span class="c"># 改值只改 tokens.json 或 modes/，然后重新生成派生文件与本页</span>`, `node &lt;visual-system 技能目录&gt;/scripts/build-tokens.mjs ${TOK}`, `node &lt;visual-system 技能目录&gt;/scripts/specimen/render-specimen.mjs .`, `node &lt;visual-system 技能目录&gt;/scripts/specimen/check-specimen.mjs .`]).join('\n');
   return [
     `    <h2>接入</h2>`,
     `    <p class="sub">${note('dev', `样例页和产品页面引用同一组文件，按顺序引入；模式只由 &lt;html&gt; 的 data-theme 决定，不设时跟随系统。打开顶栏的「开发视图」，每张卡下方显示变量名与类名。`)}</p>`,
@@ -667,9 +706,9 @@ function stressSection() {
 
 // ---- assemble ----
 const facts = cfg.hero?.facts?.map(f => f.map(T)) ?? [
-  [`${UI_STEPS.length} 档`, `界面字阶${DISPLAY_STEPS.length ? `，另有展示字阶 ${DISPLAY_STEPS.length} 档` : ''}`],
-  [`${SERIES || '—'} 色`, SERIES ? '图表系列色' : '没有图表系列色'],
-  [`${ICON_FILES.length} 个`, '图标'],
+  [`${UI_STEPS.length} 档`, '界面字阶'],
+  ...(groups.length ? [[`${groups.reduce((n,g) => n + g.steps.length, 0)} 档`, `${groups.length} 组色阶`]] : SERIES ? [[`${SERIES} 色`, '图表系列色']] : []),
+  ...(ICON_FILES.length ? [[`${ICON_FILES.length} 个`, '界面图标']] : []),
   [`${MODES.length} 套`, OTHER ? `${MODE_NAME[BASE]}与${MODE_NAME[OTHER]}逐项对应` : `只有${MODE_NAME[BASE]}`],
 ];
 const hero = Object.fromEntries(Object.entries(cfg.hero ?? {}).map(([k, v]) => [k, typeof v === 'string' && !['panel', 'panelImage', 'titleLang'].includes(k) ? T(v) : v]));
@@ -681,14 +720,21 @@ const BODY = [
   section('brand', 'brand', fragment('brand', '品牌概述')),
   ...BRAND_SECTIONS.slice(1).map(([id, t]) => section(id, 'brand', fragment(id, t))),
   section('color', 'base', colorSection()), section('type', 'base', typeSection()), section('shape', 'base', shapeSection()),
-  section('material', 'base', materialSection()), section('states', 'base', statesSection()), section('icons', 'base', iconsSection()),
-  section('motion', 'base', motionSection()), section('charts', 'base', chartsSection()),
+  catStatus('material') === 'present' && section('material', 'base', materialSection()),
+  section('states', 'base', statesSection()), ICON_FILES.length && section('icons', 'base', iconsSection()),
+  section('motion', 'base', motionSection()), SERIES && section('charts', 'base', chartsSection()),
   section('buttons', 'comp', buttonsSection()), section('forms', 'comp', formsSection()), section('navs', 'comp', navsSection()), section('feedback', 'comp', feedbackSection()),
   section('patterns', 'page', patternsSection(), '通用'), section('product', 'page', fragment('product', '本产品界面'), '本产品'),
   section('apps', 'apps', fragment('apps', '物料')),
   section('dev', 'dev', devSection()), section('tokens', 'dev', tokensSection()), section('downloads', 'dev', fragment('downloads', '文件')),
   section('notused', 'dev', notUsedSection()), section('stress', 'dev', stressSection()),
-].join('\n\n');
+].filter(Boolean).join('\n\n');
+const nav = [...chapters].map(([key, entries]) =>
+  `<a class="focus-ring" href="#${entries[0].id}">${key === 'brand' && cfg.version ? `<span class="badge-v">v${esc(cfg.version)}</span>` : ''}${GROUPS[key]}</a>`
+).join('');
+const directory = [...chapters].map(([key, entries]) =>
+  `<optgroup label="${GROUPS[key]}">${entries.map(({ id, heading }) => `<option value="${id}">${esc(heading)}</option>`).join('')}</optgroup>`
+).join('');
 const productCss = cfg.sampleCss ? read(cfg.sampleCss).trim() : '';
 const sampleCss = [aliasCss, fs.readFileSync(path.join(HERE, 'sample.css'), 'utf8').trim(), squircleCss, glassCss, '/* 字阶工具类：渲染器按 tokens 生成 */', generatedTypeCss, productCss && `/* 品牌样本层：${cfg.sampleCss} */\n${productCss}`].filter(Boolean).join('\n');
 const docFonts = cfg.doc?.fonts ?? {};
@@ -709,6 +755,7 @@ const html = `<!doctype html>
 <title>${esc(brand)} 视觉系统</title>
 ${cfg.favicon ? `<link rel="icon" href="${esc(rel(cfg.favicon))}"${cfg.favicon.endsWith('.svg') ? ' type="image/svg+xml"' : ''}>\n` : ''}<link rel="stylesheet" href="${esc(rel(tok('tokens.css')))}">
 ${cfg.fonts ? `<link rel="stylesheet" href="${esc(rel(cfg.fonts))}">\n` : ''}${cfg.stateLayer ? `<link rel="stylesheet" href="${esc(rel(cfg.stateLayer))}">\n` : ''}<link rel="stylesheet" href="specimen-doc.css">
+${groups.length ? '<style>'+scaleStyles+'</style>' : ''}
 <style id="sample-layer">
 ${sampleCss}
 </style>
@@ -734,20 +781,13 @@ ${ICON_FILES.map(f => { const [vb, inner] = svgInner(f); return `<symbol id="i-$
   <div class="shell" id="shell">
     <div class="seg-area"><a class="wordmark focus-ring" href="#top" aria-label="${esc(brand)} 视觉系统首页">${topMark || esc(brand)}</a></div>
     <div class="divider"></div>
-    <nav class="topnav" aria-label="章节">
-      <a class="focus-ring" href="#brand">${cfg.version ? `<span class="badge-v">v${esc(cfg.version)}</span>` : ''}品牌</a>
-      <a class="focus-ring" href="#color">基础</a>
-      <a class="focus-ring" href="#buttons">组件</a>
-      <a class="focus-ring" href="#patterns">页面</a>
-      <a class="focus-ring" href="#apps">物料</a>
-      <a class="focus-ring" href="#dev">开发</a>
-    </nav>
+    <nav class="topnav" aria-label="章节">${nav}</nav>
     <div class="seg-area tools q">
       ${OTHER ? `<div class="seg" id="mode">${MODES.map((m, i) => `<button class="${i ? '' : 'on '}state-layer focus-ring" data-mode="${m}" aria-pressed="${!i}">${MODE_NAME[m]}</button>`).join('')}</div>` : ''}
-      <button class="opt focus-ring dev-toggle" id="devtoggle" role="switch" aria-checked="false"><span class="switch" id="devsw"></span>开发视图</button>
+      <button class="opt focus-ring dev-toggle" id="devtoggle" role="switch" aria-label="开发视图" aria-checked="false"><span class="switch" id="devsw"></span><span>开发视图</span></button>
     </div>
     <div class="divider"></div>
-    <a class="cta-link focus-ring" href="#downloads">文件</a>
+    <label class="chapter-picker">目录<select id="jump" aria-label="章节目录"><option value="">目录</option>${directory}</select></label>
   </div>
 </header>
 
@@ -757,16 +797,16 @@ ${ICON_FILES.map(f => { const [vb, inner] = svgInner(f); return `<symbol id="i-$
     <p class="eyebrow">${hero.eyebrow ?? `${esc(brand)} 视觉系统${cfg.version ? ` · v${esc(cfg.version)}` : ''}`}</p>
     <h1${hero.titleLang ? ` lang="${esc(hero.titleLang)}"` : ''}>${hero.title ?? esc(brand)}</h1>
     ${hero.tagline ? `<p class="zh">${hero.tagline}</p>` : ''}
-    <p class="lead">${hero.lead ?? `本页的标志、色版和物料取自 ${esc(brand)} 的品牌文件，界面样本直接用 tokens.css 渲染，设计和开发都照这一页做。`}</p>
+    <p class="lead">${hero.lead ?? `浏览 ${esc(brand)} 的配色、字体与常用控件。试试聚焦输入框、切换选项或提交表单，打开开发视图可查看对应变量。`}</p>
     <div class="cta q">
-      <a class="btn btn-primary state-layer focus-ring" href="#dev">开始接入</a>
-      <a class="btn btn-secondary state-layer focus-ring" href="#downloads">下载文件</a>
+      <a class="btn btn-primary state-layer focus-ring" href="#buttons">浏览组件</a>
+      <a class="btn btn-secondary state-layer focus-ring" href="#color">${groups.length ? '查看色阶' : '查看配色'}</a>
     </div>
     <div class="facts">
 ${facts.map(([b, s]) => `      <div><b>${b}</b><span>${s}</span></div>`).join('\n')}
     </div>
     </div>
-    <div class="hero-panel" aria-hidden="true">${hero.panelImage ? img(hero.panelImage, 'class="sym" alt=""') : ''}</div>
+    <div class="hero-panel" aria-hidden="true">${hero.panelImage ? img(hero.panelImage, 'class="sym" alt=""') : '<span class="hero-type" lang="en">Aa</span>'}</div>
   </div>
 </div>
 

@@ -1,6 +1,6 @@
 # 品牌 Prompt 模式
 
-按本次变量选择模式。以下为通用自然语言模板，使用前填入真实名称、用途和约束；工具专用参数以当前接口为准。行为要求分别由 [BD-CONCEPT-001](../../references/design.md#bd-concept-001)、[BD-EDIT-001](../../references/design.md#bd-edit-001)与 [BD-MATERIAL-001](../../references/design.md#bd-material-001)定义。
+按本次变量选择模式。以下为通用自然语言模板，使用前填入真实名称、用途和约束；工具专用参数以当前接口为准。行为要求分别由 [BD-CONCEPT-001](../../references/direction.md#bd-concept-001)、[BD-EDIT-001](../../references/direction.md#bd-edit-001)与 [BD-MATERIAL-001](../../references/direction.md#bd-material-001)定义。
 
 | 模式 | 填写内容 | 参考角色 |
 | --- | --- | --- |

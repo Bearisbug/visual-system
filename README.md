@@ -15,7 +15,7 @@
 
 `visual-system` guides an AI coding agent through brand work: designing or iterating a logo, extracting a visual method from references, verifying fonts, writing a brand language and guidelines, producing editable brand materials, and handing brand parameters to developers as tokens, font config and component state examples. The agent can start from a new brief or from work that already exists, and runs only the stages you ask for.
 
-The skill text is written in Chinese. Use an agent that can read it; the task and output language can follow your request.
+The entry `SKILL.md` is in English; rule cards and libraries are in Chinese. Use an agent that can read both; the task and output language can follow your request.
 
 ## Start with any agent
 
@@ -25,16 +25,11 @@ The [runtime guide](references/runtime.md) maps deliverables to capabilities. A 
 
 ## What it covers
 
-| Task | Where the agent starts |
-| --- | --- |
-| New logo, continuing a direction, comparing and iterating | [Logo flow](references/flow-logo.md) |
-| Working from a reference or a named visual method | [BD-REF-001](references/design.md#bd-ref-001) + [style index](libraries/styles/INDEX.md) |
-| Wordmarks, font pairing, Chinese/English typesetting | [BD-TYPE-001](references/assets.md#bd-type-001) + [font index](libraries/fonts/INDEX.md) |
-| Recoloring or re-rendering an existing logo | [BD-EDIT-001](references/design.md#bd-edit-001), [BD-MATERIAL-001](references/design.md#bd-material-001) |
-| SVG/PNG masters, favicon, base asset delivery | [BD-MASTER-001](references/assets.md#bd-master-001) + [validation contract](references/validation-contract.md) |
-| Brand language, guidelines, supporting graphics, real materials | [Brand system flow](references/flow-system.md) + [application templates](libraries/applications/INDEX.md) |
-| Design-system tokens shared by marketing materials and product UI, icons | [BD-TOKEN-001](references/system.md#bd-token-001), [BD-ICON-001](references/system.md#bd-icon-001) |
-| Dev visual spec, tokens, font/asset config, component states | [Handoff flow](references/flow-handoff.md) + [Web consumption checks](references/handoff-web.md) |
+Work is split into three routes; [SKILL.md](SKILL.md) maps each request to the one file the agent opens first.
+
+- **Brand identity**: visual direction research, logos, wordmarks and font pairing, editable masters and exports, brand manuals and collateral.
+- **Design system**: paired light/dark color scales, profile-2 tokens, icons, chart colors when asked, and the component specimen page.
+- **Developer handoff**: component bindings and states, platform config, and the project's `brand/BRAND.md` entry with its `brand/` layout.
 
 Business requirements, page navigation, APIs and product code are out of scope; the skill hands those to the matching task.
 
@@ -52,7 +47,7 @@ Browse the [style casebook](libraries/styles/CASEBOOK.md) for current AI studies
 
 ```text
 SKILL.md                 entry: task routing and working rules
-references/              16 rule cards (BD-*), runtime guide, flows, validation contract
+references/              17 rule cards (BD-*), runtime guide, two flows, specimen spec, validation contract
 libraries/styles/        12 styles, 152 AI studies (119 reinterpretations + 33 originals), 122 sources, 3 blockers
 libraries/fonts/         Space Grotesk, Noto Sans SC, JetBrains Mono (OFL) + tested pairing
 libraries/prompts/       prompt patterns: new concept, refine, material, wordmark, application
@@ -102,7 +97,7 @@ Claude Code, one project only: clone into `<project>/.claude/skills/visual-syste
 | `xmllint` | SVG parsing in checks |
 | ImageMagick 7 (`magick`) | `check.sh --deep` and PNG/alpha checks in release validation |
 | `rsvg-convert` or a browser | rasterizing SVG masters to PNG; ImageMagick's built-in SVG renderer drops strokes and styles |
-| A Chromium-family browser | `check-application` slot measurement and 1x PNG export (looks up Playwright's chromium-headless-shell, then Chrome / Chromium, then Edge); previewing templates, where visual inspection uses Edge when available, otherwise record the actual browser |
+| A Chromium-family browser | `check-application` slot measurement and 1x PNG export (looks up Playwright's chromium-headless-shell, then Chrome / Chromium, then Edge); previewing templates; record the browser actually used |
 | An image generation tool (optional) | raster exploration and material studies; vector masters are built directly as SVG |
 
 ## Usage
@@ -126,11 +121,12 @@ node scripts/validate-release.mjs /abs/path/to/release/manifest.json
 node scripts/self-test.mjs --output /abs/path/to/validation-results.json
 node --test scripts/test-application-renderer.mjs
 node scripts/check-application.mjs /abs/path/to/application-output   # exits 2 (not_run) without a browser
+node scripts/build-tokens.mjs /abs/path/to/brand                     # writes tokens.css, adapters and resolved snapshots from tokens.json
 node scripts/check-tokens.mjs /abs/path/to/brand --lint /abs/path/to/example.css
 node scripts/dataviz-preset.mjs /abs/path/to/brand --preset vivid    # fits a chart color preset, prints series 1-6 and their fills per mode, writes nothing
 node scripts/dataviz-preview.mjs --out /tmp/dataviz.html             # renders the chart presets as dashboard cards; add a tokens dir for brand surfaces
 node scripts/specimen/render-specimen.mjs /abs/path/to/brand          # reads brand/specimen.json
-NODE_PATH=$(npm root -g) node scripts/specimen/check-specimen.mjs /abs/path/to/brand
+node scripts/specimen/check-specimen.mjs /abs/path/to/brand
 ```
 
 Each command prints JSON and exits 0 on a mechanical pass. A pass does not prove visual quality, originality, font loading or license validity.

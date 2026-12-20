@@ -566,7 +566,7 @@ test('templates using CSS variables the renderer does not define are rejected; b
   });
 });
 
-// Range-limited Latin face for a Chinese material (BD-TOKEN-001 step 6); the shared marks are left to the Chinese face.
+// Range-limited Latin face for a Chinese material (references/token-details.md); the shared marks are left to the Chinese face.
 const LATIN = 'U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-2013, U+2015-2017, U+201A-201B, U+201E-2025, U+2027-206F, U+20AC, U+2122, U+2212';
 async function twoFaces(f, { heading = ['Fixture Latin', 'Fixture CJK', 'sans-serif'] } = {}) {
   await fs.mkdir(path.join(f.brandRoot, 'latin')); await fs.mkdir(path.join(f.brandRoot, 'cjk'));

@@ -5,13 +5,15 @@ import { requireValue as assert, sha256, readJSON, report, capture, finish } fro
 import { generate, GENERATED_RE, leafAt } from './lib/tokens.mjs';
 import { parseColor, over, ratio, linearRGB, oklab, deltaE } from './lib/color.mjs';
 
+import { bindings, ramps, checkRamp } from './lib/bindings.mjs';
+
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
   console.log(`Usage: node scripts/check-tokens.mjs DESIGN_SYSTEM_DIR [--lint FILE ...] [--out REPORT.json]
-Mechanical checks for a profile-2 token set (see references/system.md#bd-token-001):
+Mechanical checks for a profile-2 token set (see references/tokens.md#bd-token-001):
   1. regenerates every consumable with vendor/theme-extract (uv run python) in a temp copy and
-     requires the delivered tokens.css / adapters / resolved snapshots / DESIGN.md frontmatter to
-     match byte for byte, with no extra generated-looking files left over;
+     requires the delivered tokens.css / adapters / resolved snapshots to match byte for byte,
+     with no extra generated-looking files left over;
   2. contrast matrix per mode over meta.roles (alpha composited, unrounded comparison; state-layer
      rows painted as the browser paints them), plus
      every semantic.color.dataViz.series color against the four surfaces at 3:1;
@@ -25,7 +27,8 @@ Mechanical checks for a profile-2 token set (see references/system.md#bd-token-0
      apart and hover and pressed at least 3;
   5. meta.roles never declares a state.* or focusRing.* role missing;
   6. at full depth, dataViz is present with series 1..6 or notApplicable, never missing;
-  7. meta.notUsed lint over the --lint CSS/HTML files.
+  7. paired semantic color ramps and component paths from specimen.json;
+  8. meta.notUsed lint over the --lint CSS/HTML files.
 Requires uv. No network. Does not prove visual quality, font loading or component behavior.`);
   process.exit(0);
 }
@@ -53,7 +56,6 @@ capture(result, 'tokens.json', () => {
 if (result.errors.length) { finish(result); process.exit(1); }
 
 // 1. Freshness: the generator is the only author of consumables.
-const frontmatter = source => (source.match(/^---\n[\s\S]*?\n---\n?/) || [''])[0];
 let scratch;
 capture(result, 'generator', () => {
   const run = generate(dir);
@@ -64,20 +66,43 @@ capture(result, 'generator', () => {
     result.errors.push({ context: 'generator', code: 'GENERATED_UNEXPECTED', message: `${name} is not produced by the current tokens (left over from a removed mode?); delete it` });
     result.result = 'FAIL';
   }
-  for (const name of [...generated, 'DESIGN.md']) {
+  for (const name of generated) {
     const delivered = path.join(dir, name);
     if (!fs.existsSync(delivered)) {
-      result.errors.push({ context: 'generator', code: 'GENERATED_MISSING', message: `Missing generated file ${name}; run the generator (see BD-TOKEN-001)` });
+      result.errors.push({ context: 'generator', code: 'GENERATED_MISSING', message: `Missing generated file ${name}; run scripts/build-tokens.mjs (BD-TOKEN-001)` });
       result.result = 'FAIL'; continue;
     }
     const want = fs.readFileSync(path.join(scratch, name), 'utf8');
     const have = fs.readFileSync(delivered, 'utf8');
-    if (name === 'DESIGN.md' ? frontmatter(want) !== frontmatter(have) : want !== have) {
+    if (want !== have) {
       result.errors.push({ context: 'generator', code: 'GENERATED_STALE', message: `${name} differs from the generator output; edit tokens.json and regenerate, never the output` });
       result.result = 'FAIL';
     }
   }
-  result.counts.generated_files = generated.length + 1;
+  result.counts.generated_files = generated.length;
+});
+
+const bindingRoles = { ...tree.meta?.roles };
+if (scratch) capture(result, 'bindings', () => {
+  const config = path.join(dir, 'specimen.json');
+  const cfg = fs.existsSync(config) ? readJSON(config) : {};
+  const { pair, link } = bindings(tree, cfg.components);
+  if (typeof link === 'string' && link !== bindingRoles.accent) bindingRoles['component.link'] = link;
+  if (typeof pair.fill === 'string' && typeof pair.text === 'string' &&
+      (pair.fill !== bindingRoles.accent || pair.text !== bindingRoles.onAccent)) {
+    bindingRoles['component.fill'] = pair.fill;
+    bindingRoles['component.text'] = pair.text;
+  }
+  result.bindings = { primaryButton: pair, link };
+  const groups = ramps(tree, cfg.scales);
+  result.counts.scale_steps = groups.reduce((n, g) => n + g.steps.length, 0);
+  if (!groups.length) return;
+  for (const f of fs.readdirSync(scratch).filter(n => /^tokens\.resolved(\.[\w-]+)?\.json$/.test(n))) {
+    const r = readJSON(path.join(scratch, f));
+    const mode = f === 'tokens.resolved.json' ? null : r.meta.resolvedMode;
+    const override = mode ? readJSON(path.join(dir, 'modes', mode + '.json')) : null;
+    for (const group of groups) checkRamp(group, r, override);
+  }
 });
 
 // 2. Contrast matrix per mode, from snapshots regenerated from the current tokens.
@@ -95,6 +120,8 @@ const PAIRS = [
     .flatMap(fg => SURFACES.map(bg => [fg, bg, 4.5])),
   ...['text.primary', 'text.secondary', 'text.tertiary'].map(fg => [fg, 'selection', 4.5]),
   ['onAccent', 'accent', 4.5],
+  ...(bindingRoles['component.link'] ? SURFACES.map(bg => ['component.link', bg, 4.5]) : []),
+  ...(bindingRoles['component.fill'] ? [['component.text', 'component.fill', 4.5]] : []),
   ...SURFACES.map(bg => ['focusRing.color', bg, 3]),
   ...SURFACES.map(bg => ['divider', bg, null])
 ];
@@ -107,12 +134,14 @@ const PAIRS = [
 // (plain buttons, draggable rows) and are enforced at full depth, advisory otherwise.
 const CONTROL = ['state.hover', 'state.focus', 'state.pressed'];
 const STATE_PAIRS = [
+  ...(bindingRoles['component.fill'] ? [['component.text', 'component.fill', CONTROL]] : []),
+  ...(bindingRoles['component.link'] ? [['component.link', 'surface.default', CONTROL], ['component.link', 'surface.raised', CONTROL]] : []),
   ['onAccent', 'accent', CONTROL], ['accent', 'surface.default', CONTROL], ['accent', 'surface.raised', CONTROL],
   ['text.primary', 'surface.default', [...CONTROL, 'state.dragged']], ['text.primary', 'surface.raised', [...CONTROL, 'state.dragged']]
 ];
 if (scratch) capture(result, 'contrast', () => {
-  const roles = tree.meta?.roles;
-  assert(roles, 'ROLES_MISSING', 'meta.roles is required at every depth; map unused roles to {status, reason} (BD-TOKEN-001)');
+  const roles = bindingRoles;
+  assert(tree.meta?.roles, 'ROLES_MISSING', 'meta.roles is required at every depth; map unused roles to {status, reason} (BD-TOKEN-001)');
   const modes = {};
   const skipped = new Set();
   let failures = 0;
@@ -139,7 +168,7 @@ if (scratch) capture(result, 'contrast', () => {
       pairs.push({ fg: fgRole, bg: bgRole, ratio: Math.floor(exact * 100) / 100, threshold, pass });
     }
     for (const [fgRole, bgRole, states] of STATE_PAIRS) for (const state of states) {
-      const strict = fgRole === 'onAccent' || result.depth === 'full';
+      const strict = fgRole === 'onAccent' || fgRole === 'component.text' || result.depth === 'full';
       const target = roles[state];
       if (typeof target !== 'string') continue;
       const alpha = leafAt(resolved, target)?.$value;
@@ -195,7 +224,7 @@ if (scratch) capture(result, 'contrast', () => {
 //     because scatter, bubble and small-multiple charts put any two series side by side and use
 //     at most those three (tokens-schema.md §6.3);
 //   - every pair of the full set under normal vision: OKLab deltaE x100 >= 8. tokens-schema §6.3
-//     only reports this pair; visual-system (BD-TOKEN-001 step 8) gates it, because a search that
+//     only reports this pair; visual-system (token-charts.md) gates it, because a search that
 //     only checks adjacent pairs and 1-3 settles on near-identical colors in non-adjacent slots.
 // A series color closer than 15 (the normal-vision floor) to feedback.success / warning / error of
 // the same mode is a warning: charts then mark status with an icon or a text label beside the
@@ -241,7 +270,7 @@ if (scratch) capture(result, 'dataViz distinctness', () => {
       const normal = deltaE(colors[i], colors[i + 1]);
       worstCvd = Math.min(worstCvd, cvd); worstNormal = Math.min(worstNormal, normal);
       if (cvd < CVD_FLOOR) fail(`${mode}: ${pair} CVD deltaE ${round1(cvd)} < ${CVD_FLOOR}`);
-      else if (cvd < CVD_TARGET) result.warnings.push(`${mode}: ${pair} CVD deltaE ${round1(cvd)} is in the ${CVD_FLOOR}-${CVD_TARGET} band: legal only when the dataViz $description and DESIGN.md require secondary encoding (direct labels, gaps or texture)`);
+      else if (cvd < CVD_TARGET) result.warnings.push(`${mode}: ${pair} CVD deltaE ${round1(cvd)} is in the ${CVD_FLOOR}-${CVD_TARGET} band: legal only when BRAND.md requires secondary encoding (direct labels, gaps or texture)`);
       if (normal < NORMAL_FLOOR) fail(`${mode}: ${pair} normal-vision deltaE ${round1(normal)} < ${NORMAL_FLOOR}`);
     }
     const pairWorst = indexes => {
@@ -259,7 +288,7 @@ if (scratch) capture(result, 'dataViz distinctness', () => {
       const cvd = Math.min(deltaE(colors[i], colors[j], 'protan'), deltaE(colors[i], colors[j], 'deutan'));
       const normal = deltaE(colors[i], colors[j]);
       if (cvd < CVD_FLOOR) fail(`${mode}: ${pair} CVD deltaE ${round1(cvd)} < ${CVD_FLOOR} (series 1-3 are compared as all pairs)`);
-      else if (cvd < CVD_TARGET) result.warnings.push(`${mode}: ${pair} CVD deltaE ${round1(cvd)} is in the ${CVD_FLOOR}-${CVD_TARGET} band: legal only when the dataViz $description and DESIGN.md require secondary encoding (direct labels, gaps or texture)`);
+      else if (cvd < CVD_TARGET) result.warnings.push(`${mode}: ${pair} CVD deltaE ${round1(cvd)} is in the ${CVD_FLOOR}-${CVD_TARGET} band: legal only when BRAND.md requires secondary encoding (direct labels, gaps or texture)`);
       if (normal < NORMAL_FLOOR) fail(`${mode}: ${pair} normal-vision deltaE ${round1(normal)} < ${NORMAL_FLOOR} (series 1-3 are compared as all pairs)`);
     }
     const top = pairWorst(firstThree), all = pairWorst(keys.map((_, i) => i));
@@ -270,7 +299,7 @@ if (scratch) capture(result, 'dataViz distinctness', () => {
       keys.forEach((key, i) => {
         const d = deltaE(colors[i], opaque(feedback));
         nearestFeedback = Math.min(nearestFeedback, d);
-        if (d < FEEDBACK_FLOOR) result.warnings.push(`${mode}: dataViz.series.${key} is deltaE ${round1(d)} from ${role} (< ${FEEDBACK_FLOOR}): charts must mark status with an icon or a text label beside the feedback color, and DESIGN.md says so`);
+        if (d < FEEDBACK_FLOOR) result.warnings.push(`${mode}: dataViz.series.${key} is deltaE ${round1(d)} from ${role} (< ${FEEDBACK_FLOOR}): charts must mark status with an icon or a text label beside the feedback color, and BRAND.md says so`);
       });
     }
     const worstOf = w => Number.isFinite(w.cvd) ? { cvd: round1(w.cvd), cvd_pair: w.cvd_pair, normal: round1(w.normal), normal_pair: w.normal_pair } : null;
@@ -312,7 +341,7 @@ if (scratch) capture(result, 'dataViz distinctness', () => {
   result.dataviz_distinct = modes;
 });
 
-// State-layer distinctness (STATE_DISTINCT; BD-TOKEN-001 step 7). On every surface that carries a
+// State-layer distinctness (STATE_DISTINCT; token-details.md, 颜色角色与状态层). On every surface that carries a
 // state layer (the STATE_PAIRS above: the layer is the text's own color, i.e. currentColor, over
 // the fill), in every mode the default and hover paints stay at least deltaE00 2 apart and the
 // hover and pressed paints at least deltaE00 3 apart.
@@ -361,7 +390,7 @@ function deltaE00([L1, a1, b1], [L2, a2, b2]) {
   return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
 }
 if (scratch) capture(result, 'state distinctness', () => {
-  const roles = tree.meta?.roles || {};
+  const roles = bindingRoles;
   const modes = {};
   for (const file of fs.readdirSync(scratch).filter(name => /^tokens\.resolved(\.[\w-]+)?\.json$/.test(name)).sort()) {
     const resolved = readJSON(path.join(scratch, file));
@@ -382,14 +411,14 @@ if (scratch) capture(result, 'state distinctness', () => {
         default_hover_deltaE00: Math.floor(firstStep * 100) / 100, default_hover_threshold: HOVER_DE00_FLOOR,
         deltaE00: Math.floor(secondStep * 100) / 100, threshold: DE00_FLOOR,
         pass: firstStep >= HOVER_DE00_FLOOR && secondStep >= DE00_FLOOR };
-      const strict = fgRole === 'onAccent' || result.depth === 'full';
+      const strict = fgRole === 'onAccent' || fgRole === 'component.text' || result.depth === 'full';
       if (!strict) row.advisory = true;
       const messages = [
         firstStep < HOVER_DE00_FLOOR && `${mode}: ${fgRole} state layer on ${bgRole}: default vs hover ${hover} is deltaE00 ${row.default_hover_deltaE00} < ${HOVER_DE00_FLOOR}`,
         secondStep < DE00_FLOOR && `${mode}: ${fgRole} state layer on ${bgRole}: hover ${hover} vs pressed ${pressed} is deltaE00 ${row.deltaE00} < ${DE00_FLOOR}`
       ].filter(Boolean);
       for (const message of messages) {
-        if (strict) { result.errors.push({ context: 'state', code: 'STATE_DISTINCT', message: `${message}; adjust the per-mode opacities within 4.5:1, then derive an interaction color (BD-TOKEN-001 step 7)` }); result.result = 'FAIL'; }
+        if (strict) { result.errors.push({ context: 'state', code: 'STATE_DISTINCT', message: `${message}; adjust the per-mode opacities within 4.5:1, then derive an interaction color (token-details.md, 颜色角色与状态层)` }); result.result = 'FAIL'; }
         else result.warnings.push(`advisory (minimal depth): ${message}`);
       }
       rows.push(row);
@@ -400,18 +429,17 @@ if (scratch) capture(result, 'state distinctness', () => {
 });
 
 // State layers and focus rings follow platform conventions, so they are inferred or
-// notApplicable, never missing (BD-TOKEN-001 step 3).
+// notApplicable, never missing (BD-TOKEN-001).
 capture(result, 'state roles', () => {
   const missing = Object.entries(tree.meta?.roles || {}).filter(([role, target]) => /^(state|focusRing)\./.test(role) && target?.status === 'missing').map(([role]) => role);
-  assert(!missing.length, 'STATE_ROLE_MISSING', `${missing.join(', ')} declared missing: map each role to a leaf with confidence inferred from the platform convention, or mark it notApplicable with a reason (BD-TOKEN-001 step 3)`);
+  assert(!missing.length, 'STATE_ROLE_MISSING', `${missing.join(', ')} declared missing: map each role to a leaf with confidence inferred from the platform convention, or mark it notApplicable with a reason (BD-TOKEN-001)`);
 });
 
-// Full depth derives chart colors from the accent by default; only a product the
-// user says has no charts is notApplicable (BD-TOKEN-001).
+// At full depth, declare whether the delivery includes charts.
 if (result.depth === 'full') capture(result, 'dataViz', () => {
   const status = tree.meta.categories.dataViz?.status;
   const series = leafAt(tree, 'semantic.color.dataViz.series') || {};
-  assert(status !== 'missing', 'DATAVIZ_REQUIRED', 'meta.categories.dataViz is missing: pick a chart preset from libraries/dataviz, or mark notApplicable only when the user says the product has no charts');
+  assert(status !== 'missing', 'DATAVIZ_REQUIRED', 'meta.categories.dataViz is missing: pick a chart preset from libraries/dataviz, or mark notApplicable with a reason when charts are outside the delivery');
   assert(status !== 'present' || [1, 2, 3, 4, 5, 6].every(n => series[n]?.$value !== undefined), 'DATAVIZ_REQUIRED', 'dataViz is present but semantic.color.dataViz.series lacks leaves 1..6');
 });
 if (scratch) fs.rmSync(scratch, { recursive: true, force: true });

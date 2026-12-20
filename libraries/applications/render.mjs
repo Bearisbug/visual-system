@@ -23,7 +23,7 @@ const ROLES = ['heading', 'body', 'label'];
 const GENERIC_FAMILIES = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong']);
 const FONT_FORMATS = { '.ttf': 'truetype', '.otf': 'opentype', '.woff2': 'woff2' };
 // Chinese and Western text share these marks; in Chinese materials the Chinese face renders them
-// (BD-TOKEN-001 step 6), so a range-limited Latin face must not cover them.
+// (references/token-details.md), so a range-limited Latin face must not cover them.
 const SHARED_PUNCTUATION = [0x00B7, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026];
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = message => { throw new Error(message); };

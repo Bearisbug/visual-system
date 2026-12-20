@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Fit a chart series preset (libraries/dataviz/presets.json) to a token set by BD-TOKEN-001 step 8
-// (references/system.md) and the tokens-schema §6.3 gates, series and fill tier. Reads the resolved
+// Fit a chart series preset (libraries/dataviz/presets.json) to a token set using BD-TOKEN-001
+// (references/token-charts.md) and the tokens-schema §6.3 gates, series and fill tier. Reads the resolved
 // snapshots; prints series 1-6 and their fills for every mode and writes nothing: the producer copies
 // the colors into tokens.json / modes/ and checks them with check-tokens.mjs.
 import fs from 'node:fs';
@@ -77,7 +77,7 @@ for (let i = 0; i < 6; i++) {
   if (fits(set[i])) continue;
   const why = slotFails(set[i]).join('; ');
   const spare = preset.spares.find(s => !set.includes(s) && fits(s) && setPasses(set.map((x, k) => k === i ? s : x)));
-  if (!spare) { console.error(`dataviz-preset: slot ${i + 1} (${set[i].name}) fails ${why} and no spare fits: pick another preset, or record the gap in DESIGN.md and ask the user`); process.exit(1); }
+  if (!spare) { console.error(`dataviz-preset: slot ${i + 1} (${set[i].name}) fails ${why} and no spare fits: pick another preset, or record the gap in BRAND.md and ask the user`); process.exit(1); }
   swaps.push(`slot ${i + 1}: ${set[i].name} -> spare ${spare.name} (${why})`);
   set[i] = spare;
 }
@@ -93,7 +93,7 @@ for (const m of MODES) {
   const near = m.feedback.flatMap(([k, f]) => cs.map((c, i) => ({ k, i, d: deltaE(c, f) })));
   console.log(`  adjacent ${w(adjacent)}; series 1-3 ${w(top)}; all pairs ${w(pairs)}; lowest surface contrast ${f2(ct)}:1${near.length ? `; nearest feedback dE ${f1(Math.min(...near.map(n => n.d)))}` : ''}`);
   console.log(`  fills: adjacent ${w(adjacent, fs_)}; all pairs ${w(pairs, fs_)}; lowest surface contrast ${f2(fct)}:1${fct < CONTRAST ? ', so filled marks draw a 1 px outline in the series color' : ''}`);
-  if (worst(cs, adjacent, cvd).v < CVD || worst(cs, top, cvd).v < CVD) console.log('  warning: a CVD dE is in the 6-8 band: the $description and DESIGN.md require secondary encoding (direct labels, gaps or texture)');
+  if (worst(cs, adjacent, cvd).v < CVD || worst(cs, top, cvd).v < CVD) console.log('  warning: a CVD dE is in the 6-8 band: BRAND.md must require secondary encoding (direct labels, gaps or texture)');
   const close = near.filter(n => n.d < FEEDBACK).map(n => `series ${n.i + 1} / ${n.k.slice(9)} ${f1(n.d)}`);
   if (close.length) console.log(`  warning: dE < ${FEEDBACK} from a feedback color (${close.join(', ')}): charts mark status with an icon or a text label beside the feedback color`);
   const reserved = avoid.flatMap(a => cs.map((c, i) => ({ a, i, d: hueGap(lch(c).H, a.h) })).filter(x => x.d < x.a.w)).map(x => `series ${x.i + 1} H ${Math.round(lch(cs[x.i]).H)} is ${Math.round(x.d)} deg from reserved H ${x.a.h}`);
