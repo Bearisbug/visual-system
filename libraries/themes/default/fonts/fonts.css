@@ -1,0 +1,10 @@
+/* Inter 4.1 可变字体的拉丁子集（SIL OFL 1.1，见 Inter-OFL.txt）。unicode-range 去掉中西共用的标点
+   “ ” ‘ ’ … — ·，中文句子里的这些标点由中文字体渲染，宽度才对。 */
+@font-face {
+  font-family: "Inter";
+  src: url("./Inter-Latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00B6, U+00B8-024F, U+02C6-02DC, U+2002-200B, U+2010-2012, U+2032-2033, U+20A0-20CF, U+2122, U+2190-2199, U+2212, U+2215;
+}

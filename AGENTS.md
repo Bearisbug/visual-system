@@ -13,7 +13,7 @@
 - 稳定名称为 `visual-system`，中文名称为「视觉系统」；目录名与 `SKILL.md` frontmatter 的 `name` 必须一致。未经用户要求不得改名。
 - 主流程覆盖 Logo 设计、参考风格提取、字体搭配、品牌设计语言、素材交付与开发视觉交接；允许只执行用户请求的阶段。
 - 开发视觉交接负责 tokens、字体与资产配置、组件视觉和状态示例。业务需求、页面功能架构、API 与产品代码实现由对应任务承接。
-- 保持四类资源库职责清晰：Logo 与品牌风格、字体与搭配、Prompt 方法与模板、品牌应用模板。
+- 保持资源库职责清晰：Logo 与品牌风格、字体与搭配、Prompt 方法与模板、品牌应用模板、默认主题。
 - `SKILL.md` 保留触发条件、边界、核心约束、按交付物的路由表和交付入口；具体规则与数据按需读取。禁止把整个资源库写进入口或每次要求整库读取。
 
 ## 维护内容的归属
@@ -24,6 +24,7 @@
 | 执行规则 | `SKILL.md` 与 `references/`；规则集合使用稳定 ID、catalog 和唯一出处 |
 | 规则与结构治理 | 采用规则卡时写入 `references/CONVENTIONS.md`；定义字段、ID、拆分规则及变更方式，本文件不重复其细则 |
 | 四类库数据 | 分别放在 `libraries/styles/`、`libraries/fonts/`、`libraries/prompts/`、`libraries/applications/`，索引和字段约定保持稳定；`check.sh` 按固定路径读取风格、字体与应用库 |
+| 默认主题 | `libraries/themes/default/`；只收自己的 token、CSS、规则与可分发的字体和图标，affectUI 组件源码由各项目用自己的密钥安装。改值只改 `tokens.json`、`modes/dark.json`，再依次跑 `build-tokens.mjs`、`render-specimen.mjs`、`check-tokens.mjs`；取值或类名有变时，`BRAND.md` 与 `specimen.json` 的版本号同时升 |
 | 确定性处理 | `scripts/`；只有重复操作或可靠性收益明确时新增脚本，依赖与执行方式必须有说明 |
 | 上游副本 | `vendor/<上游>/`；原样复制，`SOURCE.json` 登记上游提交号与逐文件 SHA-256，`check.sh` 校验。格式或生成器问题回上游修复，再整体替换为新提交并重跑 `scripts/self-test.mjs`；禁止就地修改 |
 | 回归与拒因 | Harness 的 `evals/visual-system.md`、`skill-tests/visual-system/`；不随技能发布 |

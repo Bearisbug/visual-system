@@ -45,11 +45,12 @@
 
 ```text
 SKILL.md                 入口：任务路由与工作规则
-references/              17 张规则卡（BD-*）、运行能力说明、两个流程、样例页规格与交付合同
+references/              18 张规则卡（BD-*）、运行能力说明、两个流程、样例页规格与交付合同
 libraries/styles/        12 类风格、152 张 AI 图（119 重绘＋33 原创）、122 源样本与3例阻碍
 libraries/fonts/         Space Grotesk、Noto Sans SC、JetBrains Mono（OFL）及一组已测搭配
 libraries/prompts/       Prompt 模式：新构思、轮廓细化、材质配色、字标、应用展示
 libraries/applications/  公告 1200×630、竖版 1080×1350、封面 1600×900 模板及渲染器
+libraries/themes/default/  默认主题 Default Theme：affectUI Clean 外观、gray 加九个色相各 11 档亮暗色阶、shadcn/Tailwind 适配与图标，整份复制成项目的 brand/
 libraries/dataviz/       图表系列色预置色板：鲜明、标准、柔和、粉彩，各含亮暗两套色值
 scripts/                 Skill 自检、release manifest 校验、tokens 检查、图表预置色板套用、tokens → brand.json、物料测量、自测、渲染器测试、样例页渲染器与验收
 vendor/theme-extract/    tokens 生成器与 profile-2 格式文档的原样副本（SOURCE.json 记录上游提交与 SHA-256）

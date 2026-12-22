@@ -47,11 +47,12 @@ Browse the [style casebook](libraries/styles/CASEBOOK.md) for current AI studies
 
 ```text
 SKILL.md                 entry: task routing and working rules
-references/              17 rule cards (BD-*), runtime guide, two flows, specimen spec, validation contract
+references/              18 rule cards (BD-*), runtime guide, two flows, specimen spec, validation contract
 libraries/styles/        12 styles, 152 AI studies (119 reinterpretations + 33 originals), 122 sources, 3 blockers
 libraries/fonts/         Space Grotesk, Noto Sans SC, JetBrains Mono (OFL) + tested pairing
 libraries/prompts/       prompt patterns: new concept, refine, material, wordmark, application
 libraries/applications/  announcement 1200×630, story 1080×1350, cover 1600×900 + renderer
+libraries/themes/default/  Default Theme: affectUI Clean look, gray + 9 hues × 11 steps in light and dark, shadcn/Tailwind adapters, icons; copy it to a project's brand/
 libraries/dataviz/       chart series presets: vivid, standard, soft, pastel (light and dark values)
 scripts/                 skill checks, release manifest validator, token checks, chart color preset fitting, tokens → brand.json, application measurement, self-test, renderer tests, specimen renderer and check
 vendor/theme-extract/    verbatim copy of the token generator and profile-2 format docs (SOURCE.json pins upstream commit and SHA-256)

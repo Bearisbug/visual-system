@@ -20,6 +20,12 @@ Space Grotesk, Noto Sans SC and JetBrains Mono files in `libraries/fonts/files/`
 
 上述字体保留原始文件，按 SIL OFL 1.1 分发；具体许可、来源、版本与校验和在字体目录内记录。
 
+## Default Theme / 默认主题
+
+`libraries/themes/default/` contains this repository's own tokens, CSS and rules. It ships no affectUI component code: the variable names in `affectui.css` and the values noted in `tokens.json` (the 500 step of nine hues, radii, easing, focus ring) follow the public [affectUI theming documentation](https://www.affectui.com/docs/theming), and components are installed per project under the user's own affectUI licence. `fonts/Inter-Latin.woff2` is a Latin subset of Inter 4.1 under SIL OFL 1.1 (`fonts/Inter-OFL.txt`). `assets/icons/` are Lucide icons under ISC, some derived from Feather under MIT (`assets/icons/LICENSE`, `SOURCE.json`). `PATTERNS.md` restates practices from [Vibe Design Tips](https://vibedesign.tips/) in this repository's own words.
+
+`libraries/themes/default/` 是本仓库自己的 token、CSS 与规则，不含 affectUI 组件源码；变量名和 `tokens.json` 注明的取值依据 affectUI 公开的主题文档，组件由各项目用自己的授权安装。Inter 拉丁子集按 SIL OFL 1.1 分发，Lucide 图标按 ISC（部分源自 Feather，MIT）分发，许可原文在各自目录。`PATTERNS.md` 用自己的话整理自 Vibe Design Tips。
+
 ## Source references / 第三方来源
 
 Images in `libraries/styles/*/references/` belong to the designers, studios and brands identified in `REFERENCES.md`, `SOURCE.md` where present, and `sources.json`. Original captures, format conversions and any AI clarity enhancements are separately recorded. These images are study references, not assets licensed by this repository for new brands.

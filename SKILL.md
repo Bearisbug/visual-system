@@ -1,6 +1,6 @@
 ---
 name: visual-system
-description: 'Use for your own product''s logo, app icon, brand manual, visual direction, color scales, design system and visual handoff to development; screenshots may serve as references. NOT for only extracting another product''s UI theme (theme-extract), layout templates (style-templates), integrating into product code (ui-constraints or mobile-ui-constraints), product design in docs/DESIGN.md (design-doc), or brand animation (code-video). Examples: "change the logo", "add dark mode to our palette", "define a theme for the admin dashboard", "hand off button states to dev". Delivers editable masters, collateral, tokens, a component specimen page and the project''s brand/BRAND.md.'
+description: 'Use for your own product''s logo, app icon, brand manual, visual direction, color scales, design system, the Default Theme that projects start from, and visual handoff to development; screenshots may serve as references. NOT for only extracting another product''s UI theme (theme-extract), layout templates (style-templates), integrating into product code (ui-constraints or mobile-ui-constraints), product design in docs/DESIGN.md (design-doc), or brand animation (code-video). Examples: "change the logo", "add dark mode to our palette", "define a theme for the admin dashboard", "use the default theme", "hand off button states to dev". Delivers editable masters, collateral, tokens, a component specimen page and the project''s brand/BRAND.md.'
 ---
 
 # Visual system
@@ -21,6 +21,7 @@ Start from what this round must deliver and from what already exists (brief, sel
 | Master files, SVG/PNG, favicon, asset release | [BD-MASTER-001](references/assets.md#bd-master-001) | [BD-EXPORT-001](references/assets.md#bd-export-001), [delivery contract](references/validation-contract.md) |
 | Brand manual, supporting graphics, collateral | [Brand language flow](references/flow-system.md) | [application templates](libraries/applications/INDEX.md) |
 | **Design system** | | |
+| A project needs UI and nobody asked for a new visual system, or "use the default theme" | [BD-THEME-001](references/default-theme.md#bd-theme-001) | the pack's [BRAND.md](libraries/themes/default/BRAND.md) and [PATTERNS.md](libraries/themes/default/PATTERNS.md) |
 | Palette, color steps, light/dark pairing | [BD-SCALE-001](references/scales.md#bd-scale-001) | [BD-TOKEN-001](references/tokens.md#bd-token-001) when files are needed |
 | Tokens, design system, icons, specimen page | [BD-TOKEN-001](references/tokens.md#bd-token-001) | the sections of [token details](references/token-details.md) it names, [chart colors](references/token-charts.md), [specimen spec](references/specimen-spec.md) §8 |
 | **Developer handoff** | | |

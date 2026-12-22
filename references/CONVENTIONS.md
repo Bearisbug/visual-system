@@ -7,11 +7,12 @@
 - `SKILL.md`：适用范围与按交付物的路由表，不复制规则正文。
 - `00-catalog.md`：每卡一行，ID、触发和唯一文件锚点。
 - `runtime.md`：按产物选择运行能力与跨 Agent 接续。
-- `direction.md`：输入、来源、构思、反馈与材质；`assets.md`：字体、母版、导出与交付；`brand-language.md`：品牌语言与物料应用；`scales.md`：色阶；`tokens.md`：设计系统 token 与图标；`handoff.md`：开发视觉交接与 `brand/` 落位。
+- `direction.md`：输入、来源、构思、反馈与材质；`assets.md`：字体、母版、导出与交付；`brand-language.md`：品牌语言与物料应用；`default-theme.md`：默认主题的适用与落位；`scales.md`：色阶；`tokens.md`：设计系统 token 与图标；`handoff.md`：开发视觉交接与 `brand/` 落位。
 - `token-details.md`、`token-charts.md`：BD-TOKEN-001 按需读取的实施细节，只写做法，不另定义规则卡。
 - `flow-*.md`：顺序流程（Logo、品牌语言与物料），通过 ID 引用规则，不另定义同一要求。单卡已写明步骤的任务不另建流程文件。
 - `specimen-spec.md`：组件样例页与渲染器配置规格；规则卡引用它，不在其中定义规则。
 - `validation-contract.md`：机械数据合同；`libraries/`：按各库索引定义的资源数据。
+- `libraries/themes/default/`：Default Theme 本体，布局与项目 `brand/` 相同，可整份复制；取值、写法与交互默认做法只写在它的 `BRAND.md`、`PATTERNS.md`，规则卡不复述。
 - `vendor/<上游>/`：上游原样副本，`SOURCE.json` 登记提交号与逐文件 SHA-256；只能整体替换为上游新提交，不在本仓修改。
 
 规则头为 `## BD-<类别>-<三位序号> · <标题>`，紧前一行写小写显式锚点，例如 `<a id="bd-input-001"></a>`。ID 在整个 Skill 唯一，类别内递增，不复用被删除 ID。每卡字段为“触发、规则、产物、验证”；必要时补“边界”。规则用可执行的必须、默认、先、再、只有当表述。触发写成可判定条件（用户原话、手里的输入物、所处阶段），不写「涉及 X 时」这类泛指；一卡一事，卡里出现两个互不依赖的触发时拆成两张卡。外部来源的整理与本库推导需分开。

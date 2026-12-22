@@ -378,6 +378,14 @@ capture(result, 'style overview', () => {
   }
   asset(stylesRoot, j.output_file, j.sha256, j.width, j.height);
 });
+const themeRoot = path.join(root, 'libraries/themes/default');
+if (fs.existsSync(themeRoot)) capture(result, 'default theme', () => {
+  for (const file of ['BRAND.md', 'PATTERNS.md', 'theme.css', 'affectui.css', 'state-layer.css', 'base.css', 'fonts/fonts.css', 'fonts/Inter-OFL.txt', 'assets/icons/LICENSE']) localFile(root, file, { base: themeRoot });
+  const child = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-tokens.mjs'), themeRoot], { encoding: 'utf8', timeout: 60000 });
+  const tokens = child.stdout ? JSON.parse(child.stdout) : { result: 'FAIL', errors: [{ message: child.stderr }] };
+  assert(tokens.result === 'PASS', 'THEME_TOKENS', `Default theme fails check-tokens: ${tokens.errors[0]?.message}`);
+  result.counts.default_theme_contrast_pairs = tokens.counts.contrast_pairs;
+});
 const fontsManifest = path.join(root, 'libraries/fonts/sources.json');
 if (fs.existsSync(fontsManifest)) capture(result, 'font library', () => {
   const j = readJSON(fontsManifest); const dir = path.dirname(fontsManifest);

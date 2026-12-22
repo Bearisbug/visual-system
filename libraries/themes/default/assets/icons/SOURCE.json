@@ -1,0 +1,7 @@
+{
+  "set": "Lucide",
+  "version": "1.95.0",
+  "source": "https://www.npmjs.com/package/lucide-static/v/1.95.0",
+  "license": "ISC，部分图形来自 Feather（MIT），见 LICENSE",
+  "changes": "stroke-width 由 2 改为 1.75，与 semantic.icon.stroke 一致；删去文件头的许可注释"
+}

@@ -1,0 +1,2596 @@
+{
+  "meta": {
+    "app": "Default Theme",
+    "source": "visual-system",
+    "spec": "DTCG-1.0 + design-extract/profile-2",
+    "tiers": [
+      "primitive",
+      "semantic",
+      "component"
+    ],
+    "extensions": "com.design-extract",
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "defaultMode": "light",
+    "modeModel": "light-dark",
+    "themes": [],
+    "medium": "desktop",
+    "platform": "web",
+    "units": {
+      "base": 4,
+      "spaceUnit": 4,
+      "sizeBasis": 1,
+      "remBase": 16,
+      "timeUnit": "ms",
+      "reference": "1 unit = 1 CSS px at 1x"
+    },
+    "defaults": {
+      "scope": "derived",
+      "scaling": "absolute",
+      "confidence": "derived"
+    },
+    "languages": [
+      "zh-CN",
+      "en"
+    ],
+    "provenance": "九个色相的 500 档、圆角、缓动与焦点环颜色取自 affectUI Clean 主题的默认值（https://www.affectui.com/docs/theming）；其余档位由 visual-system 的 scripts/scale.mjs 推出，灰阶、文字档与描边为本主题自定。",
+    "roles": {
+      "text.primary": "semantic.color.text.primary",
+      "text.secondary": "semantic.color.text.secondary",
+      "text.tertiary": "semantic.color.text.tertiary",
+      "surface.sunken": "semantic.color.surface.sunken",
+      "surface.default": "semantic.color.surface.background",
+      "surface.raised": "semantic.color.surface.raised",
+      "surface.overlay": "semantic.color.surface.overlay",
+      "accent": "semantic.color.action.primary",
+      "onAccent": "semantic.color.text.onAction",
+      "selection": "semantic.color.surface.selected",
+      "divider": "semantic.color.border.subtle",
+      "feedback.success": "semantic.color.feedback.success",
+      "feedback.warning": "semantic.color.feedback.warning",
+      "feedback.error": "semantic.color.feedback.error",
+      "elevation.sunken": {
+        "status": "notApplicable",
+        "reason": "凹陷区只换底色"
+      },
+      "elevation.default": {
+        "status": "notApplicable",
+        "reason": "页面底不投影"
+      },
+      "elevation.raised": "semantic.elevation.raised",
+      "elevation.overlay": "semantic.elevation.overlay",
+      "state.hover": "semantic.state.hover.opacity",
+      "state.focus": "semantic.state.focus.opacity",
+      "state.pressed": "semantic.state.pressed.opacity",
+      "state.dragged": "semantic.state.dragged.opacity",
+      "state.disabled": "semantic.state.disabled.opacity",
+      "focusRing.width": "semantic.state.focus.ringWidth",
+      "focusRing.offset": "semantic.state.focus.ringOffset",
+      "focusRing.color": "semantic.state.focus.ring",
+      "space.withinGroup": "semantic.space.withinGroup",
+      "space.betweenGroups": "semantic.space.betweenGroups",
+      "space.section": "semantic.space.section",
+      "radius.pill": "semantic.radius.pill",
+      "radius.innerMin": "semantic.radius.innerMin",
+      "hairline": "semantic.layout.hairline"
+    },
+    "categories": {
+      "typography": {
+        "status": "present"
+      },
+      "fontWeight": {
+        "status": "present"
+      },
+      "color": {
+        "status": "present"
+      },
+      "space": {
+        "status": "present"
+      },
+      "radius": {
+        "status": "present"
+      },
+      "elevation": {
+        "status": "present"
+      },
+      "state": {
+        "status": "present"
+      },
+      "motion": {
+        "status": "present"
+      },
+      "hairline": {
+        "status": "present"
+      },
+      "typographyDisplay": {
+        "status": "present"
+      },
+      "breakpoint": {
+        "status": "present"
+      },
+      "zIndex": {
+        "status": "present"
+      },
+      "dataViz": {
+        "status": "present"
+      },
+      "material": {
+        "status": "notApplicable",
+        "reason": "扁平主题不用半透明材质，浮层一律实底"
+      }
+    },
+    "notUsed": [
+      {
+        "id": "gradient-fill",
+        "note": "控件、卡片和页面底不用渐变",
+        "css": {
+          "valuePattern": "(?:linear|radial|conic)-gradient"
+        }
+      },
+      {
+        "id": "glass",
+        "note": "不用毛玻璃，浮层一律实底",
+        "css": {
+          "property": "backdrop-filter"
+        }
+      },
+      {
+        "id": "text-shadow",
+        "note": "文字不加阴影和发光",
+        "css": {
+          "property": "text-shadow"
+        }
+      },
+      {
+        "id": "card-shadow",
+        "note": "平放的卡片只有一条细线，投影只给浮起来的东西"
+      },
+      {
+        "id": "nested-cards",
+        "note": "卡片里不再套卡片"
+      }
+    ],
+    "resolvedMode": "dark"
+  },
+  "primitive": {
+    "color": {
+      "$type": "color",
+      "base": {
+        "white": {
+          "$value": "#FFFFFF"
+        },
+        "ink": {
+          "$value": "#1F1F21"
+        },
+        "night": {
+          "$value": "#101012"
+        },
+        "panel": {
+          "$value": "#1C1C1E"
+        },
+        "paper": {
+          "$value": "#ECECEE"
+        }
+      },
+      "light": {
+        "gray": {
+          "50": {
+            "$value": "#F7F7F8"
+          },
+          "100": {
+            "$value": "#F0F0F2"
+          },
+          "200": {
+            "$value": "#E6E6E9"
+          },
+          "300": {
+            "$value": "#D5D5DA"
+          },
+          "400": {
+            "$value": "#ABABB2"
+          },
+          "500": {
+            "$value": "#87878E"
+          },
+          "600": {
+            "$value": "#66666C"
+          },
+          "700": {
+            "$value": "#55555B"
+          },
+          "800": {
+            "$value": "#3B3B40"
+          },
+          "900": {
+            "$value": "#242427"
+          },
+          "950": {
+            "$value": "#161618"
+          }
+        },
+        "blue": {
+          "50": {
+            "$value": "#F7FBFF"
+          },
+          "100": {
+            "$value": "#EAF4FF"
+          },
+          "200": {
+            "$value": "#D5E9FF"
+          },
+          "300": {
+            "$value": "#B8D9FF"
+          },
+          "400": {
+            "$value": "#73B6FF"
+          },
+          "500": {
+            "$value": "#0190FE"
+          },
+          "600": {
+            "$value": "#0076D3"
+          },
+          "700": {
+            "$value": "#0063B2"
+          },
+          "800": {
+            "$value": "#004D8D"
+          },
+          "900": {
+            "$value": "#003769"
+          },
+          "950": {
+            "$value": "#002347"
+          }
+        },
+        "green": {
+          "50": {
+            "$value": "#F3FDF6"
+          },
+          "100": {
+            "$value": "#E5F8EB"
+          },
+          "200": {
+            "$value": "#CEF0D9"
+          },
+          "300": {
+            "$value": "#ADE6C0"
+          },
+          "400": {
+            "$value": "#87D7A5"
+          },
+          "500": {
+            "$value": "#5FC88A"
+          },
+          "600": {
+            "$value": "#0C864E"
+          },
+          "700": {
+            "$value": "#007240"
+          },
+          "800": {
+            "$value": "#015931"
+          },
+          "900": {
+            "$value": "#024223"
+          },
+          "950": {
+            "$value": "#022B16"
+          }
+        },
+        "amber": {
+          "50": {
+            "$value": "#FFFAEE"
+          },
+          "100": {
+            "$value": "#FCF1DB"
+          },
+          "200": {
+            "$value": "#F8E4BB"
+          },
+          "300": {
+            "$value": "#F2D28D"
+          },
+          "400": {
+            "$value": "#EEC15C"
+          },
+          "500": {
+            "$value": "#E8B000"
+          },
+          "600": {
+            "$value": "#946F00"
+          },
+          "700": {
+            "$value": "#7C5C00"
+          },
+          "800": {
+            "$value": "#614700"
+          },
+          "900": {
+            "$value": "#473300"
+          },
+          "950": {
+            "$value": "#2F2000"
+          }
+        },
+        "orange": {
+          "50": {
+            "$value": "#FFF9F4"
+          },
+          "100": {
+            "$value": "#FFEFE4"
+          },
+          "200": {
+            "$value": "#FFDFC9"
+          },
+          "300": {
+            "$value": "#FFC9A3"
+          },
+          "400": {
+            "$value": "#FDA868"
+          },
+          "500": {
+            "$value": "#F28A2E"
+          },
+          "600": {
+            "$value": "#B35E00"
+          },
+          "700": {
+            "$value": "#964E00"
+          },
+          "800": {
+            "$value": "#763B00"
+          },
+          "900": {
+            "$value": "#572A00"
+          },
+          "950": {
+            "$value": "#3A1900"
+          }
+        },
+        "red": {
+          "50": {
+            "$value": "#FFF8F7"
+          },
+          "100": {
+            "$value": "#FFEEEB"
+          },
+          "200": {
+            "$value": "#FFDDD8"
+          },
+          "300": {
+            "$value": "#FFC6BD"
+          },
+          "400": {
+            "$value": "#FF897A"
+          },
+          "500": {
+            "$value": "#F04438"
+          },
+          "600": {
+            "$value": "#DC332A"
+          },
+          "700": {
+            "$value": "#BC221C"
+          },
+          "800": {
+            "$value": "#931913"
+          },
+          "900": {
+            "$value": "#6C0F0B"
+          },
+          "950": {
+            "$value": "#470705"
+          }
+        },
+        "pink": {
+          "50": {
+            "$value": "#FFF8FB"
+          },
+          "100": {
+            "$value": "#FFEDF4"
+          },
+          "200": {
+            "$value": "#FFDBE9"
+          },
+          "300": {
+            "$value": "#FFC1DB"
+          },
+          "400": {
+            "$value": "#FF82BD"
+          },
+          "500": {
+            "$value": "#EE3E9E"
+          },
+          "600": {
+            "$value": "#D6278B"
+          },
+          "700": {
+            "$value": "#B71574"
+          },
+          "800": {
+            "$value": "#8E0E5A"
+          },
+          "900": {
+            "$value": "#680740"
+          },
+          "950": {
+            "$value": "#440328"
+          }
+        },
+        "purple": {
+          "50": {
+            "$value": "#FBF9FF"
+          },
+          "100": {
+            "$value": "#F6EFFF"
+          },
+          "200": {
+            "$value": "#EDDFFF"
+          },
+          "300": {
+            "$value": "#E1CAFF"
+          },
+          "400": {
+            "$value": "#C58EFF"
+          },
+          "500": {
+            "$value": "#A651F0"
+          },
+          "600": {
+            "$value": "#9C49E4"
+          },
+          "700": {
+            "$value": "#8539C4"
+          },
+          "800": {
+            "$value": "#672A99"
+          },
+          "900": {
+            "$value": "#4A1C70"
+          },
+          "950": {
+            "$value": "#2F0F4A"
+          }
+        },
+        "teal": {
+          "50": {
+            "$value": "#F2FDFB"
+          },
+          "100": {
+            "$value": "#E2F8F3"
+          },
+          "200": {
+            "$value": "#C8F0E8"
+          },
+          "300": {
+            "$value": "#A2E6D9"
+          },
+          "400": {
+            "$value": "#69CDBC"
+          },
+          "500": {
+            "$value": "#13B3A0"
+          },
+          "600": {
+            "$value": "#008476"
+          },
+          "700": {
+            "$value": "#006F63"
+          },
+          "800": {
+            "$value": "#00574D"
+          },
+          "900": {
+            "$value": "#004038"
+          },
+          "950": {
+            "$value": "#002A24"
+          }
+        },
+        "cyan": {
+          "50": {
+            "$value": "#F5FBFF"
+          },
+          "100": {
+            "$value": "#E5F5FF"
+          },
+          "200": {
+            "$value": "#CAECFF"
+          },
+          "300": {
+            "$value": "#A5DFFF"
+          },
+          "400": {
+            "$value": "#67CAFB"
+          },
+          "500": {
+            "$value": "#14B3F0"
+          },
+          "600": {
+            "$value": "#007DAA"
+          },
+          "700": {
+            "$value": "#006990"
+          },
+          "800": {
+            "$value": "#005271"
+          },
+          "900": {
+            "$value": "#003C54"
+          },
+          "950": {
+            "$value": "#002739"
+          }
+        }
+      },
+      "dark": {
+        "gray": {
+          "50": {
+            "$value": "#222225"
+          },
+          "100": {
+            "$value": "#29292C"
+          },
+          "200": {
+            "$value": "#333337"
+          },
+          "300": {
+            "$value": "#45454A"
+          },
+          "400": {
+            "$value": "#66666D"
+          },
+          "500": {
+            "$value": "#8A8A92"
+          },
+          "600": {
+            "$value": "#A3A3AB"
+          },
+          "700": {
+            "$value": "#BEBEC4"
+          },
+          "800": {
+            "$value": "#D6D6DA"
+          },
+          "900": {
+            "$value": "#EAEAEC"
+          }
+        },
+        "blue": {
+          "50": {
+            "$value": "#1C262E"
+          },
+          "100": {
+            "$value": "#202F3C"
+          },
+          "200": {
+            "$value": "#233E55"
+          },
+          "300": {
+            "$value": "#295377"
+          },
+          "400": {
+            "$value": "#3C80B8"
+          },
+          "500": {
+            "$value": "#4FB0FE"
+          },
+          "600": {
+            "$value": "#67B9FF"
+          },
+          "700": {
+            "$value": "#83C2F9"
+          },
+          "800": {
+            "$value": "#A7D3FB"
+          },
+          "900": {
+            "$value": "#C9E4FC"
+          },
+          "950": {
+            "$value": "#E9F5FF"
+          }
+        },
+        "green": {
+          "50": {
+            "$value": "#1F2722"
+          },
+          "100": {
+            "$value": "#233128"
+          },
+          "200": {
+            "$value": "#2A4133"
+          },
+          "300": {
+            "$value": "#355944"
+          },
+          "400": {
+            "$value": "#589270"
+          },
+          "500": {
+            "$value": "#7DCF9F"
+          },
+          "600": {
+            "$value": "#8ED7AB"
+          },
+          "700": {
+            "$value": "#A5DDBA"
+          },
+          "800": {
+            "$value": "#BEE5CC"
+          },
+          "900": {
+            "$value": "#D7EEDF"
+          },
+          "950": {
+            "$value": "#ECF8F0"
+          }
+        },
+        "amber": {
+          "50": {
+            "$value": "#28241A"
+          },
+          "100": {
+            "$value": "#332D1B"
+          },
+          "200": {
+            "$value": "#443A1A"
+          },
+          "300": {
+            "$value": "#5E4E1B"
+          },
+          "400": {
+            "$value": "#9F8633"
+          },
+          "500": {
+            "$value": "#E6C24D"
+          },
+          "600": {
+            "$value": "#EDCC68"
+          },
+          "700": {
+            "$value": "#F0D78D"
+          },
+          "800": {
+            "$value": "#F3E1AE"
+          },
+          "900": {
+            "$value": "#F5EBCD"
+          },
+          "950": {
+            "$value": "#FAF5E6"
+          }
+        },
+        "orange": {
+          "50": {
+            "$value": "#2B231C"
+          },
+          "100": {
+            "$value": "#382A1F"
+          },
+          "200": {
+            "$value": "#4D3522"
+          },
+          "300": {
+            "$value": "#6B4628"
+          },
+          "400": {
+            "$value": "#AC7241"
+          },
+          "500": {
+            "$value": "#F2A15C"
+          },
+          "600": {
+            "$value": "#F7AD71"
+          },
+          "700": {
+            "$value": "#F5BC8E"
+          },
+          "800": {
+            "$value": "#F8CEAD"
+          },
+          "900": {
+            "$value": "#FAE0CD"
+          },
+          "950": {
+            "$value": "#FEF1E7"
+          }
+        },
+        "red": {
+          "50": {
+            "$value": "#30201E"
+          },
+          "100": {
+            "$value": "#3F2522"
+          },
+          "200": {
+            "$value": "#592C28"
+          },
+          "300": {
+            "$value": "#7C3832"
+          },
+          "400": {
+            "$value": "#BB5148"
+          },
+          "500": {
+            "$value": "#FF6B5F"
+          },
+          "600": {
+            "$value": "#FF7E72"
+          },
+          "700": {
+            "$value": "#FB9387"
+          },
+          "800": {
+            "$value": "#FFB2A8"
+          },
+          "900": {
+            "$value": "#FFD1CA"
+          },
+          "950": {
+            "$value": "#FFEEEC"
+          }
+        },
+        "pink": {
+          "50": {
+            "$value": "#2E2026"
+          },
+          "100": {
+            "$value": "#3C2530"
+          },
+          "200": {
+            "$value": "#532C41"
+          },
+          "300": {
+            "$value": "#743858"
+          },
+          "400": {
+            "$value": "#B05285"
+          },
+          "500": {
+            "$value": "#F06DB5"
+          },
+          "600": {
+            "$value": "#F47DBD"
+          },
+          "700": {
+            "$value": "#F093C3"
+          },
+          "800": {
+            "$value": "#F6B2D3"
+          },
+          "900": {
+            "$value": "#FAD0E4"
+          },
+          "950": {
+            "$value": "#FFEDF5"
+          }
+        },
+        "purple": {
+          "50": {
+            "$value": "#27222D"
+          },
+          "100": {
+            "$value": "#31293B"
+          },
+          "200": {
+            "$value": "#413452"
+          },
+          "300": {
+            "$value": "#594473"
+          },
+          "400": {
+            "$value": "#8866AF"
+          },
+          "500": {
+            "$value": "#B98AF0"
+          },
+          "600": {
+            "$value": "#C097F3"
+          },
+          "700": {
+            "$value": "#C6A6EE"
+          },
+          "800": {
+            "$value": "#D5BFF3"
+          },
+          "900": {
+            "$value": "#E5D8F8"
+          }
+        },
+        "teal": {
+          "50": {
+            "$value": "#1D2725"
+          },
+          "100": {
+            "$value": "#20312E"
+          },
+          "200": {
+            "$value": "#22423D"
+          },
+          "300": {
+            "$value": "#285A53"
+          },
+          "400": {
+            "$value": "#3B8D82"
+          },
+          "500": {
+            "$value": "#4FC3B4"
+          },
+          "600": {
+            "$value": "#68CBBD"
+          },
+          "700": {
+            "$value": "#88D0C5"
+          },
+          "800": {
+            "$value": "#ABDDD4"
+          },
+          "900": {
+            "$value": "#CCE9E4"
+          },
+          "950": {
+            "$value": "#E8F7F4"
+          }
+        },
+        "cyan": {
+          "50": {
+            "$value": "#1C262A"
+          },
+          "100": {
+            "$value": "#203037"
+          },
+          "200": {
+            "$value": "#22404B"
+          },
+          "300": {
+            "$value": "#285668"
+          },
+          "400": {
+            "$value": "#418CA9"
+          },
+          "500": {
+            "$value": "#5CC6EE"
+          },
+          "600": {
+            "$value": "#73CFF3"
+          },
+          "700": {
+            "$value": "#92D6F2"
+          },
+          "800": {
+            "$value": "#B1E1F5"
+          },
+          "900": {
+            "$value": "#CFEBF7"
+          },
+          "950": {
+            "$value": "#E9F7FD"
+          }
+        }
+      },
+      "line": {
+        "light": {
+          "$value": "#0000001F"
+        },
+        "dark": {
+          "$value": "#FFFFFF24"
+        },
+        "lightStrong": {
+          "$value": "#00000033"
+        },
+        "darkStrong": {
+          "$value": "#FFFFFF38"
+        },
+        "focus": {
+          "$value": "#0060E2B3"
+        },
+        "focusDark": {
+          "$value": "#4D8DFFCC"
+        },
+        "drop": {
+          "$value": "#00000024"
+        },
+        "dropDark": {
+          "$value": "#00000099"
+        },
+        "scrim": {
+          "$value": "#00000052"
+        },
+        "scrimDark": {
+          "$value": "#0000008F"
+        }
+      },
+      "chart": {
+        "1": {
+          "dark": {
+            "$value": "#60A5FA"
+          },
+          "line": {
+            "$value": "#2563EB"
+          },
+          "fill": {
+            "$value": "#3B82F6"
+          }
+        },
+        "2": {
+          "dark": {
+            "$value": "#F472B6"
+          },
+          "line": {
+            "$value": "#DB2777"
+          },
+          "fill": {
+            "$value": "#EC4899"
+          }
+        },
+        "3": {
+          "dark": {
+            "$value": "#FBBF24"
+          },
+          "line": {
+            "$value": "#B45309"
+          },
+          "fill": {
+            "$value": "#F59E0B"
+          }
+        },
+        "4": {
+          "dark": {
+            "$value": "#5CC9FE"
+          },
+          "line": {
+            "$value": "#0369A1"
+          },
+          "fill": {
+            "$value": "#0EA5E9"
+          }
+        },
+        "5": {
+          "dark": {
+            "$value": "#A78BFA"
+          },
+          "line": {
+            "$value": "#7C3AED"
+          },
+          "fill": {
+            "$value": "#8B5CF6"
+          }
+        },
+        "6": {
+          "dark": {
+            "$value": "#34D399"
+          },
+          "line": {
+            "$value": "#047857"
+          },
+          "fill": {
+            "$value": "#10B981"
+          }
+        }
+      }
+    },
+    "dimension": {
+      "$type": "dimension",
+      "space": {
+        "1": {
+          "$value": 4
+        },
+        "2": {
+          "$value": 8
+        },
+        "3": {
+          "$value": 12
+        },
+        "4": {
+          "$value": 16
+        },
+        "5": {
+          "$value": 20
+        },
+        "6": {
+          "$value": 24
+        },
+        "8": {
+          "$value": 32
+        },
+        "10": {
+          "$value": 40
+        },
+        "12": {
+          "$value": 48
+        },
+        "16": {
+          "$value": 64
+        },
+        "24": {
+          "$value": 96
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "scaling": "scalable"
+          }
+        }
+      },
+      "radius": {
+        "xs": {
+          "$value": 4
+        },
+        "sm": {
+          "$value": 5
+        },
+        "md": {
+          "$value": 7
+        },
+        "lg": {
+          "$value": 10
+        },
+        "xl": {
+          "$value": 14
+        },
+        "pill": {
+          "$value": 9999
+        }
+      },
+      "fontSize": {
+        "12": {
+          "$value": 12
+        },
+        "13": {
+          "$value": 13
+        },
+        "14": {
+          "$value": 14
+        },
+        "16": {
+          "$value": 16
+        },
+        "20": {
+          "$value": 20
+        },
+        "24": {
+          "$value": 24
+        },
+        "28": {
+          "$value": 28
+        },
+        "40": {
+          "$value": 40
+        },
+        "56": {
+          "$value": 56
+        },
+        "72": {
+          "$value": 72
+        }
+      },
+      "tracking": {
+        "none": {
+          "$value": 0
+        },
+        "tight": {
+          "$value": -0.2
+        },
+        "tighter": {
+          "$value": -0.4
+        },
+        "display": {
+          "$value": -1
+        },
+        "displayLg": {
+          "$value": -1.6
+        }
+      },
+      "hairline": {
+        "$value": 0.5
+      },
+      "ring": {
+        "width": {
+          "$value": 2
+        },
+        "offset": {
+          "$value": 2
+        }
+      },
+      "control": {
+        "sm": {
+          "$value": 28
+        },
+        "md": {
+          "$value": 32
+        },
+        "lg": {
+          "$value": 36
+        },
+        "touch": {
+          "$value": 44
+        }
+      },
+      "breakpoint": {
+        "sm": {
+          "$value": 640
+        },
+        "md": {
+          "$value": 768
+        },
+        "lg": {
+          "$value": 1024
+        },
+        "xl": {
+          "$value": 1280
+        }
+      }
+    },
+    "fontFamily": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": [
+          "Inter",
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans SC",
+          "system-ui",
+          "sans-serif"
+        ]
+      },
+      "cjk": {
+        "$value": [
+          "Inter",
+          "PingFang SC",
+          "Hiragino Sans GB",
+          "Microsoft YaHei",
+          "Noto Sans SC",
+          "sans-serif"
+        ],
+        "$description": "Inter 的 @font-face 用 unicode-range 去掉了中西共用的标点，中文标点落到中文字体"
+      },
+      "mono": {
+        "$value": [
+          "ui-monospace",
+          "SF Mono",
+          "Menlo",
+          "Consolas",
+          "monospace"
+        ]
+      }
+    },
+    "fontWeight": {
+      "$type": "fontWeight",
+      "regular": {
+        "$value": 400
+      },
+      "medium": {
+        "$value": 500
+      },
+      "semibold": {
+        "$value": 600
+      }
+    },
+    "ratio": {
+      "$type": "number",
+      "$extensions": {
+        "com.design-extract": {
+          "scaling": "ratio"
+        }
+      },
+      "lineHeight": {
+        "display": {
+          "$value": 1.08
+        },
+        "heading": {
+          "$value": 1.3
+        },
+        "snug": {
+          "$value": 1.45
+        },
+        "normal": {
+          "$value": 1.55
+        },
+        "relaxed": {
+          "$value": 1.7
+        }
+      }
+    },
+    "duration": {
+      "$type": "duration",
+      "fast": {
+        "$value": 120
+      },
+      "base": {
+        "$value": 200
+      },
+      "slow": {
+        "$value": 300
+      }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": {
+        "$value": [
+          0.22,
+          1,
+          0.36,
+          1
+        ]
+      },
+      "exit": {
+        "$value": [
+          0.42,
+          0,
+          1,
+          1
+        ]
+      },
+      "move": {
+        "$value": [
+          0.77,
+          0,
+          0.175,
+          1
+        ]
+      },
+      "overshoot": {
+        "$value": [
+          0.34,
+          1.56,
+          0.64,
+          1
+        ]
+      }
+    },
+    "opacity": {
+      "$type": "number",
+      "$extensions": {
+        "com.design-extract": {
+          "scaling": "ratio"
+        }
+      },
+      "hover": {
+        "$value": 0.055
+      },
+      "focus": {
+        "$value": 0.08
+      },
+      "pressed": {
+        "$value": 0.13
+      },
+      "dragged": {
+        "$value": 0.12
+      },
+      "disabled": {
+        "$value": 0.4
+      }
+    }
+  },
+  "semantic": {
+    "color": {
+      "$type": "color",
+      "text": {
+        "primary": {
+          "$value": "#ECECEE",
+          "$description": "正文、标题、数据"
+        },
+        "secondary": {
+          "$value": "#BEBEC4",
+          "$description": "说明、第二行、表头"
+        },
+        "tertiary": {
+          "$value": "#A3A3AB",
+          "$description": "时间、计数、占位提示；仍是要读的字"
+        },
+        "onAction": {
+          "$value": "#161618",
+          "$description": "主按钮和 600 档填充上的字"
+        },
+        "link": {
+          "$value": "#83C2F9",
+          "$description": "行内链接，常显下划线"
+        }
+      },
+      "icon": {
+        "muted": {
+          "$value": "#8A8A92",
+          "$description": "图标的默认灰；只给图形，不给文字"
+        }
+      },
+      "surface": {
+        "background": {
+          "$value": "#161618",
+          "$description": "页面底"
+        },
+        "sunken": {
+          "$value": "#101012",
+          "$description": "输入槽、代码块、分段控件轨道"
+        },
+        "raised": {
+          "$value": "#1C1C1E",
+          "$description": "卡片、面板、输入框"
+        },
+        "overlay": {
+          "$value": "#222225",
+          "$description": "菜单、浮层、对话框"
+        },
+        "selected": {
+          "$value": "#333337",
+          "$description": "选中行、当前导航项"
+        },
+        "scrim": {
+          "$value": "#0000008F",
+          "$description": "对话框与抽屉背后的遮罩"
+        }
+      },
+      "border": {
+        "subtle": {
+          "$value": "#FFFFFF24",
+          "$description": "卡片边、分隔线"
+        },
+        "strong": {
+          "$value": "#FFFFFF38",
+          "$description": "输入框边、悬停时的边"
+        }
+      },
+      "action": {
+        "primary": {
+          "$value": "#ECECEE",
+          "$description": "主按钮、勾选、开关"
+        },
+        "secondary": {
+          "$value": "#29292C",
+          "$description": "次按钮底"
+        }
+      },
+      "feedback": {
+        "info": {
+          "$value": "#83C2F9",
+          "$description": "进行中、提示"
+        },
+        "infoSoft": {
+          "$value": "#202F3C"
+        },
+        "success": {
+          "$value": "#A5DDBA",
+          "$description": "完成、已连接"
+        },
+        "successSoft": {
+          "$value": "#233128"
+        },
+        "warning": {
+          "$value": "#F5BC8E",
+          "$description": "需要处理、快到上限"
+        },
+        "warningSoft": {
+          "$value": "#382A1F"
+        },
+        "error": {
+          "$value": "#FB9387",
+          "$description": "失败、危险操作"
+        },
+        "errorSoft": {
+          "$value": "#3F2522"
+        }
+      },
+      "scale": {
+        "gray": {
+          "50": {
+            "$value": "#222225"
+          },
+          "100": {
+            "$value": "#29292C"
+          },
+          "200": {
+            "$value": "#333337"
+          },
+          "300": {
+            "$value": "#45454A"
+          },
+          "400": {
+            "$value": "#66666D"
+          },
+          "500": {
+            "$value": "#8A8A92"
+          },
+          "600": {
+            "$value": "#A3A3AB"
+          },
+          "700": {
+            "$value": "#BEBEC4"
+          },
+          "800": {
+            "$value": "#D6D6DA"
+          },
+          "900": {
+            "$value": "#EAEAEC"
+          },
+          "950": {
+            "$value": "#F7F7F8"
+          }
+        },
+        "blue": {
+          "50": {
+            "$value": "#1C262E",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#202F3C",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#233E55",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#295377",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#3C80B8",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#4FB0FE",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#67B9FF",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#83C2F9",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#A7D3FB",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#C9E4FC",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#E9F5FF",
+            "$description": "最深一档"
+          }
+        },
+        "green": {
+          "50": {
+            "$value": "#1F2722",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#233128",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#2A4133",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#355944",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#589270",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#7DCF9F",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#8ED7AB",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#A5DDBA",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#BEE5CC",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#D7EEDF",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#ECF8F0",
+            "$description": "最深一档"
+          }
+        },
+        "amber": {
+          "50": {
+            "$value": "#28241A",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#332D1B",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#443A1A",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#5E4E1B",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#9F8633",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#E6C24D",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#EDCC68",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#F0D78D",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#F3E1AE",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#F5EBCD",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#FAF5E6",
+            "$description": "最深一档"
+          }
+        },
+        "orange": {
+          "50": {
+            "$value": "#2B231C",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#382A1F",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#4D3522",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#6B4628",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#AC7241",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#F2A15C",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#F7AD71",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#F5BC8E",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#F8CEAD",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#FAE0CD",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#FEF1E7",
+            "$description": "最深一档"
+          }
+        },
+        "red": {
+          "50": {
+            "$value": "#30201E",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#3F2522",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#592C28",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#7C3832",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#BB5148",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#FF6B5F",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#FF7E72",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#FB9387",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#FFB2A8",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#FFD1CA",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#FFEEEC",
+            "$description": "最深一档"
+          }
+        },
+        "pink": {
+          "50": {
+            "$value": "#2E2026",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#3C2530",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#532C41",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#743858",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#B05285",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#F06DB5",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#F47DBD",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#F093C3",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#F6B2D3",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#FAD0E4",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#FFEDF5",
+            "$description": "最深一档"
+          }
+        },
+        "purple": {
+          "50": {
+            "$value": "#27222D",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#31293B",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#413452",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#594473",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#8866AF",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#B98AF0",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#C097F3",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#C6A6EE",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#D5BFF3",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#E5D8F8",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#F6EFFF",
+            "$description": "最深一档"
+          }
+        },
+        "teal": {
+          "50": {
+            "$value": "#1D2725",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#20312E",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#22423D",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#285A53",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#3B8D82",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#4FC3B4",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#68CBBD",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#88D0C5",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#ABDDD4",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#CCE9E4",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#E8F7F4",
+            "$description": "最深一档"
+          }
+        },
+        "cyan": {
+          "50": {
+            "$value": "#1C262A",
+            "$description": "大面积底色"
+          },
+          "100": {
+            "$value": "#203037",
+            "$description": "徽章、图标底、提示条底"
+          },
+          "200": {
+            "$value": "#22404B",
+            "$description": "选中底、悬停加深"
+          },
+          "300": {
+            "$value": "#285668",
+            "$description": "彩色块的边线"
+          },
+          "400": {
+            "$value": "#418CA9",
+            "$description": "禁用态填充、进度槽"
+          },
+          "500": {
+            "$value": "#5CC6EE",
+            "$description": "圆点、图标、图形；affectUI 原值"
+          },
+          "600": {
+            "$value": "#73CFF3",
+            "$description": "实心填充，配 text.onAction"
+          },
+          "700": {
+            "$value": "#92D6F2",
+            "$description": "彩色文字，放在 50–200 与四层表面上"
+          },
+          "800": {
+            "$value": "#B1E1F5",
+            "$description": "彩色标题"
+          },
+          "900": {
+            "$value": "#CFEBF7",
+            "$description": "深色强调字"
+          },
+          "950": {
+            "$value": "#E9F7FD",
+            "$description": "最深一档"
+          }
+        }
+      },
+      "dataViz": {
+        "series": {
+          "1": {
+            "$value": "#60A5FA"
+          },
+          "2": {
+            "$value": "#F472B6"
+          },
+          "3": {
+            "$value": "#FBBF24"
+          },
+          "4": {
+            "$value": "#5CC9FE"
+          },
+          "5": {
+            "$value": "#A78BFA"
+          },
+          "6": {
+            "$value": "#34D399"
+          }
+        },
+        "seriesFill": {
+          "1": {
+            "$value": "#60A5FA"
+          },
+          "2": {
+            "$value": "#F472B6"
+          },
+          "3": {
+            "$value": "#FBBF24"
+          },
+          "4": {
+            "$value": "#5CC9FE"
+          },
+          "5": {
+            "$value": "#A78BFA"
+          },
+          "6": {
+            "$value": "#34D399"
+          }
+        },
+        "sequential": {
+          "1": {
+            "$value": "#233E55"
+          },
+          "2": {
+            "$value": "#295377"
+          },
+          "3": {
+            "$value": "#3C80B8"
+          },
+          "4": {
+            "$value": "#4FB0FE"
+          },
+          "5": {
+            "$value": "#83C2F9"
+          }
+        },
+        "diverging": {
+          "1": {
+            "$value": "#F2A15C"
+          },
+          "2": {
+            "$value": "#6B4628"
+          },
+          "3": {
+            "$value": "#333337"
+          },
+          "4": {
+            "$value": "#295377"
+          },
+          "5": {
+            "$value": "#4FB0FE"
+          }
+        },
+        "$description": "系列色与填充色取图表预置色板「鲜明」1–6 号，未换备用色。顺序色取蓝，发散色取橙与蓝，中点取灰。"
+      }
+    },
+    "space": {
+      "$type": "dimension",
+      "withinGroup": {
+        "$value": 8
+      },
+      "betweenGroups": {
+        "$value": 16
+      },
+      "section": {
+        "$value": 32
+      },
+      "cardInset": {
+        "$value": 16
+      },
+      "controlInline": {
+        "$value": 12
+      },
+      "fieldInline": {
+        "$value": 12
+      }
+    },
+    "radius": {
+      "$type": "dimension",
+      "sm": {
+        "$value": 5
+      },
+      "md": {
+        "$value": 7
+      },
+      "lg": {
+        "$value": 10
+      },
+      "xl": {
+        "$value": 14
+      },
+      "pill": {
+        "$value": 9999
+      },
+      "innerMin": {
+        "$value": 4
+      }
+    },
+    "typography": {
+      "$type": "typography",
+      "$extensions": {
+        "com.design-extract": {
+          "langOverrides": {
+            "zh": {
+              "fontFamily": "{primitive.fontFamily.cjk}",
+              "lineHeight": "{primitive.ratio.lineHeight.relaxed}",
+              "letterSpacing": "{primitive.dimension.tracking.none}"
+            }
+          }
+        }
+      },
+      "caption": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 12,
+          "fontWeight": 400,
+          "lineHeight": 1.45,
+          "letterSpacing": 0
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.55,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "label": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 13,
+          "fontWeight": 500,
+          "lineHeight": 1.45,
+          "letterSpacing": 0
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.55,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 1.55,
+          "letterSpacing": 0
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.7,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "bodyStrong": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 14,
+          "fontWeight": 600,
+          "lineHeight": 1.55,
+          "letterSpacing": 0
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.7,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "heading3": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 16,
+          "fontWeight": 600,
+          "lineHeight": 1.45,
+          "letterSpacing": -0.2
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.55,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "heading2": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 20,
+          "fontWeight": 600,
+          "lineHeight": 1.3,
+          "letterSpacing": -0.2
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.45,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "heading1": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 24,
+          "fontWeight": 600,
+          "lineHeight": 1.3,
+          "letterSpacing": -0.4
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.45,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "figure": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 28,
+          "fontWeight": 600,
+          "lineHeight": 1.3,
+          "letterSpacing": -0.4
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {}
+          }
+        }
+      },
+      "code": {
+        "$value": {
+          "fontFamily": [
+            "ui-monospace",
+            "SF Mono",
+            "Menlo",
+            "Consolas",
+            "monospace"
+          ],
+          "fontSize": 13,
+          "fontWeight": 400,
+          "lineHeight": 1.55,
+          "letterSpacing": 0
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {}
+          }
+        }
+      }
+    },
+    "typographyDisplay": {
+      "$type": "typography",
+      "$extensions": {
+        "com.design-extract": {
+          "langOverrides": {
+            "zh": {
+              "fontFamily": "{primitive.fontFamily.cjk}",
+              "lineHeight": "{primitive.ratio.lineHeight.heading}",
+              "letterSpacing": "{primitive.dimension.tracking.none}"
+            }
+          }
+        }
+      },
+      "title": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 40,
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "letterSpacing": -1
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.3,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "headline": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 56,
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "letterSpacing": -1.6
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.3,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      },
+      "hero": {
+        "$value": {
+          "fontFamily": [
+            "Inter",
+            "PingFang SC",
+            "Microsoft YaHei",
+            "Noto Sans SC",
+            "system-ui",
+            "sans-serif"
+          ],
+          "fontSize": 72,
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "letterSpacing": -1.6
+        },
+        "$extensions": {
+          "com.design-extract": {
+            "langOverrides": {
+              "zh": {
+                "fontFamily": [
+                  "Inter",
+                  "PingFang SC",
+                  "Hiragino Sans GB",
+                  "Microsoft YaHei",
+                  "Noto Sans SC",
+                  "sans-serif"
+                ],
+                "lineHeight": 1.3,
+                "letterSpacing": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "state": {
+      "$extensions": {
+        "com.design-extract": {
+          "scaling": "ratio"
+        }
+      },
+      "hover": {
+        "opacity": {
+          "$type": "number",
+          "$value": 0.055
+        }
+      },
+      "focus": {
+        "opacity": {
+          "$type": "number",
+          "$value": 0.08
+        },
+        "ring": {
+          "$type": "color",
+          "$value": "#4D8DFFCC"
+        },
+        "ringWidth": {
+          "$type": "dimension",
+          "$value": 2,
+          "$extensions": {
+            "com.design-extract": {
+              "scaling": "absolute"
+            }
+          }
+        },
+        "ringOffset": {
+          "$type": "dimension",
+          "$value": 2,
+          "$extensions": {
+            "com.design-extract": {
+              "scaling": "absolute"
+            }
+          }
+        }
+      },
+      "pressed": {
+        "opacity": {
+          "$type": "number",
+          "$value": 0.13
+        }
+      },
+      "dragged": {
+        "opacity": {
+          "$type": "number",
+          "$value": 0.12
+        }
+      },
+      "disabled": {
+        "opacity": {
+          "$type": "number",
+          "$value": 0.4
+        }
+      }
+    },
+    "motion": {
+      "duration": {
+        "$type": "duration",
+        "fast": {
+          "$value": 120
+        },
+        "base": {
+          "$value": 200
+        },
+        "slow": {
+          "$value": 300
+        }
+      },
+      "easing": {
+        "$type": "cubicBezier",
+        "standard": {
+          "$value": [
+            0.22,
+            1,
+            0.36,
+            1
+          ]
+        },
+        "enter": {
+          "$value": [
+            0.22,
+            1,
+            0.36,
+            1
+          ]
+        },
+        "exit": {
+          "$value": [
+            0.42,
+            0,
+            1,
+            1
+          ]
+        },
+        "move": {
+          "$value": [
+            0.77,
+            0,
+            0.175,
+            1
+          ]
+        },
+        "overshoot": {
+          "$value": [
+            0.34,
+            1.56,
+            0.64,
+            1
+          ]
+        }
+      },
+      "reducedMotion": {
+        "$type": "number",
+        "$value": 0,
+        "$extensions": {
+          "com.design-extract": {
+            "scaling": "ratio"
+          }
+        }
+      }
+    },
+    "layout": {
+      "hairline": {
+        "$type": "dimension",
+        "$value": 0.5
+      },
+      "control": {
+        "$type": "dimension",
+        "heightSm": {
+          "$value": 28
+        },
+        "height": {
+          "$value": 32
+        },
+        "heightLg": {
+          "$value": 36
+        },
+        "touch": {
+          "$value": 44
+        }
+      },
+      "breakpoint": {
+        "$type": "dimension",
+        "sm": {
+          "$value": 640
+        },
+        "md": {
+          "$value": 768
+        },
+        "lg": {
+          "$value": 1024
+        },
+        "xl": {
+          "$value": 1280
+        }
+      },
+      "zIndex": {
+        "$type": "number",
+        "$extensions": {
+          "com.design-extract": {
+            "scaling": "ratio"
+          }
+        },
+        "sticky": {
+          "$value": 10
+        },
+        "dropdown": {
+          "$value": 30
+        },
+        "overlay": {
+          "$value": 40
+        },
+        "modal": {
+          "$value": 50
+        },
+        "toast": {
+          "$value": 60
+        }
+      }
+    },
+    "icon": {
+      "size": {
+        "$type": "dimension",
+        "sm": {
+          "$value": 16
+        },
+        "md": {
+          "$value": 20
+        },
+        "lg": {
+          "$value": 24
+        }
+      },
+      "stroke": {
+        "$type": "number",
+        "$value": 1.75,
+        "$extensions": {
+          "com.design-extract": {
+            "scaling": "ratio"
+          }
+        }
+      }
+    },
+    "elevation": {
+      "$type": "shadow",
+      "raised": {
+        "$value": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blur": 0,
+          "spread": 0.5,
+          "color": "#FFFFFF24"
+        },
+        "$description": "平放的卡片：只有一条细线"
+      },
+      "overlayEdge": {
+        "$value": {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blur": 0,
+          "spread": 0.5,
+          "color": "#FFFFFF24"
+        },
+        "$description": "浮层的细边，与 overlay 叠用"
+      },
+      "overlay": {
+        "$value": {
+          "offsetX": 0,
+          "offsetY": 12,
+          "blur": 32,
+          "spread": -8,
+          "color": "#00000099"
+        },
+        "$description": "菜单、浮层、对话框、提示条"
+      }
+    }
+  }
+}

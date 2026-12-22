@@ -1,0 +1,144 @@
+/* Tailwind v4 入口：项目的全局 CSS 在 @import "tailwindcss" 之后只引这一份。
+   不用 Tailwind 的项目依次引 tokens.css、fonts/fonts.css、affectui.css、state-layer.css、base.css。 */
+@import "./tokens.shadcn.css";
+@import "./fonts/fonts.css";
+@import "./affectui.css";
+@import "./state-layer.css" layer(base);
+@import "./base.css" layer(base);
+
+/* dark: 与 tokens.css 的模式层同一判据：显式深色，或系统深色且没有显式选浅色。 */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--semantic-typography-body-font-family);
+  --font-mono: var(--semantic-typography-code-font-family);
+  --shadow-overlay: var(--semantic-elevation-overlay-edge), var(--semantic-elevation-overlay);
+  --color-tertiary-foreground: var(--semantic-color-text-tertiary);
+  --color-icon-muted: var(--semantic-color-icon-muted);
+  --color-overlay-scrim: var(--semantic-color-surface-scrim);
+  --color-info: var(--semantic-color-feedback-info);
+  --color-info-soft: var(--semantic-color-feedback-info-soft);
+  --color-success: var(--semantic-color-feedback-success);
+  --color-success-soft: var(--semantic-color-feedback-success-soft);
+  --color-warning: var(--semantic-color-feedback-warning);
+  --color-warning-soft: var(--semantic-color-feedback-warning-soft);
+  --color-error: var(--semantic-color-feedback-error);
+  --color-error-soft: var(--semantic-color-feedback-error-soft);
+
+  /* 色阶盖掉 Tailwind 的同名色：bg-blue-100、text-blue-700 直接是本主题的颜色，暗色自动换成配对的一档。 */
+  --color-gray-50: var(--semantic-color-scale-gray-50);
+  --color-gray-100: var(--semantic-color-scale-gray-100);
+  --color-gray-200: var(--semantic-color-scale-gray-200);
+  --color-gray-300: var(--semantic-color-scale-gray-300);
+  --color-gray-400: var(--semantic-color-scale-gray-400);
+  --color-gray-500: var(--semantic-color-scale-gray-500);
+  --color-gray-600: var(--semantic-color-scale-gray-600);
+  --color-gray-700: var(--semantic-color-scale-gray-700);
+  --color-gray-800: var(--semantic-color-scale-gray-800);
+  --color-gray-900: var(--semantic-color-scale-gray-900);
+  --color-gray-950: var(--semantic-color-scale-gray-950);
+  --color-blue-50: var(--semantic-color-scale-blue-50);
+  --color-blue-100: var(--semantic-color-scale-blue-100);
+  --color-blue-200: var(--semantic-color-scale-blue-200);
+  --color-blue-300: var(--semantic-color-scale-blue-300);
+  --color-blue-400: var(--semantic-color-scale-blue-400);
+  --color-blue-500: var(--semantic-color-scale-blue-500);
+  --color-blue-600: var(--semantic-color-scale-blue-600);
+  --color-blue-700: var(--semantic-color-scale-blue-700);
+  --color-blue-800: var(--semantic-color-scale-blue-800);
+  --color-blue-900: var(--semantic-color-scale-blue-900);
+  --color-blue-950: var(--semantic-color-scale-blue-950);
+  --color-green-50: var(--semantic-color-scale-green-50);
+  --color-green-100: var(--semantic-color-scale-green-100);
+  --color-green-200: var(--semantic-color-scale-green-200);
+  --color-green-300: var(--semantic-color-scale-green-300);
+  --color-green-400: var(--semantic-color-scale-green-400);
+  --color-green-500: var(--semantic-color-scale-green-500);
+  --color-green-600: var(--semantic-color-scale-green-600);
+  --color-green-700: var(--semantic-color-scale-green-700);
+  --color-green-800: var(--semantic-color-scale-green-800);
+  --color-green-900: var(--semantic-color-scale-green-900);
+  --color-green-950: var(--semantic-color-scale-green-950);
+  --color-amber-50: var(--semantic-color-scale-amber-50);
+  --color-amber-100: var(--semantic-color-scale-amber-100);
+  --color-amber-200: var(--semantic-color-scale-amber-200);
+  --color-amber-300: var(--semantic-color-scale-amber-300);
+  --color-amber-400: var(--semantic-color-scale-amber-400);
+  --color-amber-500: var(--semantic-color-scale-amber-500);
+  --color-amber-600: var(--semantic-color-scale-amber-600);
+  --color-amber-700: var(--semantic-color-scale-amber-700);
+  --color-amber-800: var(--semantic-color-scale-amber-800);
+  --color-amber-900: var(--semantic-color-scale-amber-900);
+  --color-amber-950: var(--semantic-color-scale-amber-950);
+  --color-orange-50: var(--semantic-color-scale-orange-50);
+  --color-orange-100: var(--semantic-color-scale-orange-100);
+  --color-orange-200: var(--semantic-color-scale-orange-200);
+  --color-orange-300: var(--semantic-color-scale-orange-300);
+  --color-orange-400: var(--semantic-color-scale-orange-400);
+  --color-orange-500: var(--semantic-color-scale-orange-500);
+  --color-orange-600: var(--semantic-color-scale-orange-600);
+  --color-orange-700: var(--semantic-color-scale-orange-700);
+  --color-orange-800: var(--semantic-color-scale-orange-800);
+  --color-orange-900: var(--semantic-color-scale-orange-900);
+  --color-orange-950: var(--semantic-color-scale-orange-950);
+  --color-red-50: var(--semantic-color-scale-red-50);
+  --color-red-100: var(--semantic-color-scale-red-100);
+  --color-red-200: var(--semantic-color-scale-red-200);
+  --color-red-300: var(--semantic-color-scale-red-300);
+  --color-red-400: var(--semantic-color-scale-red-400);
+  --color-red-500: var(--semantic-color-scale-red-500);
+  --color-red-600: var(--semantic-color-scale-red-600);
+  --color-red-700: var(--semantic-color-scale-red-700);
+  --color-red-800: var(--semantic-color-scale-red-800);
+  --color-red-900: var(--semantic-color-scale-red-900);
+  --color-red-950: var(--semantic-color-scale-red-950);
+  --color-pink-50: var(--semantic-color-scale-pink-50);
+  --color-pink-100: var(--semantic-color-scale-pink-100);
+  --color-pink-200: var(--semantic-color-scale-pink-200);
+  --color-pink-300: var(--semantic-color-scale-pink-300);
+  --color-pink-400: var(--semantic-color-scale-pink-400);
+  --color-pink-500: var(--semantic-color-scale-pink-500);
+  --color-pink-600: var(--semantic-color-scale-pink-600);
+  --color-pink-700: var(--semantic-color-scale-pink-700);
+  --color-pink-800: var(--semantic-color-scale-pink-800);
+  --color-pink-900: var(--semantic-color-scale-pink-900);
+  --color-pink-950: var(--semantic-color-scale-pink-950);
+  --color-purple-50: var(--semantic-color-scale-purple-50);
+  --color-purple-100: var(--semantic-color-scale-purple-100);
+  --color-purple-200: var(--semantic-color-scale-purple-200);
+  --color-purple-300: var(--semantic-color-scale-purple-300);
+  --color-purple-400: var(--semantic-color-scale-purple-400);
+  --color-purple-500: var(--semantic-color-scale-purple-500);
+  --color-purple-600: var(--semantic-color-scale-purple-600);
+  --color-purple-700: var(--semantic-color-scale-purple-700);
+  --color-purple-800: var(--semantic-color-scale-purple-800);
+  --color-purple-900: var(--semantic-color-scale-purple-900);
+  --color-purple-950: var(--semantic-color-scale-purple-950);
+  --color-teal-50: var(--semantic-color-scale-teal-50);
+  --color-teal-100: var(--semantic-color-scale-teal-100);
+  --color-teal-200: var(--semantic-color-scale-teal-200);
+  --color-teal-300: var(--semantic-color-scale-teal-300);
+  --color-teal-400: var(--semantic-color-scale-teal-400);
+  --color-teal-500: var(--semantic-color-scale-teal-500);
+  --color-teal-600: var(--semantic-color-scale-teal-600);
+  --color-teal-700: var(--semantic-color-scale-teal-700);
+  --color-teal-800: var(--semantic-color-scale-teal-800);
+  --color-teal-900: var(--semantic-color-scale-teal-900);
+  --color-teal-950: var(--semantic-color-scale-teal-950);
+  --color-cyan-50: var(--semantic-color-scale-cyan-50);
+  --color-cyan-100: var(--semantic-color-scale-cyan-100);
+  --color-cyan-200: var(--semantic-color-scale-cyan-200);
+  --color-cyan-300: var(--semantic-color-scale-cyan-300);
+  --color-cyan-400: var(--semantic-color-scale-cyan-400);
+  --color-cyan-500: var(--semantic-color-scale-cyan-500);
+  --color-cyan-600: var(--semantic-color-scale-cyan-600);
+  --color-cyan-700: var(--semantic-color-scale-cyan-700);
+  --color-cyan-800: var(--semantic-color-scale-cyan-800);
+  --color-cyan-900: var(--semantic-color-scale-cyan-900);
+  --color-cyan-950: var(--semantic-color-scale-cyan-950);
+}

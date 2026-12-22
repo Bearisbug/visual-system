@@ -1,0 +1,39 @@
+/* affectUI 组件的变量接口。只引用 tokens.css，亮暗随它切换；组件文件保持安装时的原样。 */
+:root, [data-theme] {
+  --aui-font: var(--semantic-typography-body-font-family);
+  --aui-font-mono: var(--semantic-typography-code-font-family);
+  --aui-radius: var(--semantic-radius-md);
+  --aui-radius-sm: var(--semantic-radius-sm);
+  --aui-radius-lg: var(--semantic-radius-lg);
+  --aui-ink: var(--semantic-color-text-primary);
+  --aui-muted: var(--semantic-color-text-tertiary);
+  --aui-placeholder: var(--semantic-color-text-tertiary);
+  --aui-surface: var(--semantic-color-surface-raised);
+  --aui-subtle: var(--semantic-color-surface-sunken);
+  --aui-overlay: var(--semantic-color-surface-overlay);
+  --aui-border: var(--semantic-color-border-subtle);
+  --aui-border-strong: var(--semantic-color-border-strong);
+  --aui-primary: var(--semantic-color-action-primary);
+  --aui-on-primary: var(--semantic-color-text-on-action);
+  --aui-focus: var(--semantic-state-focus-ring);
+  --aui-danger: var(--semantic-color-feedback-error);
+  --aui-danger-soft: var(--semantic-color-feedback-error-soft);
+  --aui-warning: var(--semantic-color-feedback-warning);
+  --aui-warning-soft: var(--semantic-color-feedback-warning-soft);
+  --aui-success: var(--semantic-color-feedback-success);
+  --aui-success-soft: var(--semantic-color-feedback-success-soft);
+  --aui-info: var(--semantic-color-feedback-info);
+  --aui-info-soft: var(--semantic-color-feedback-info-soft);
+  --aui-blue: var(--semantic-color-scale-blue-500);
+  --aui-green: var(--semantic-color-scale-green-500);
+  --aui-amber: var(--semantic-color-scale-amber-500);
+  --aui-orange: var(--semantic-color-scale-orange-500);
+  --aui-red: var(--semantic-color-scale-red-500);
+  --aui-pink: var(--semantic-color-scale-pink-500);
+  --aui-purple: var(--semantic-color-scale-purple-500);
+  --aui-teal: var(--semantic-color-scale-teal-500);
+  --aui-cyan: var(--semantic-color-scale-cyan-500);
+  --aui-shadow-card: var(--semantic-elevation-raised);
+  --aui-shadow-popover: var(--semantic-elevation-overlay-edge), var(--semantic-elevation-overlay);
+  --aui-ease: var(--semantic-motion-easing-standard);
+}

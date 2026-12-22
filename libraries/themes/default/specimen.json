@@ -1,0 +1,20 @@
+{
+  "brand": "Default Theme",
+  "version": "1.0.0",
+  "lang": "zh-CN",
+  "hero": {
+    "eyebrow": "DEFAULT THEME · 1.0.0",
+    "title": "先用它，<br>再长出自己的样子。",
+    "titleLang": "zh-CN",
+    "tagline": "没有指定视觉系统的项目，默认从这一套开始。",
+    "lead": "扁平、安静：黑白做主操作，细线和底色分层，投影只给浮起来的东西。组件用 affectUI Clean 与 shadcn/ui，九个色相各 11 档，亮暗共用同一个档位名。"
+  },
+  "doc": { "fonts": { "zh": "primitive.fontFamily.cjk", "en": "primitive.fontFamily.sans", "display": "primitive.fontFamily.sans" } },
+  "components": {
+    "controlHeight": "semantic.layout.control.height",
+    "controlInline": "semantic.space.controlInline",
+    "fieldInline": "semantic.space.fieldInline",
+    "radius": { "control": "semantic.radius.md", "card": "semantic.radius.lg", "sheet": "semantic.radius.xl" },
+    "badge": { "fill": "semantic.color.feedback.infoSoft", "text": "semantic.color.feedback.info" }
+  }
+}
